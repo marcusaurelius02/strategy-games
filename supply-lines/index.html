@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supply Lines</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* VOICE occasion: a tense little war game played over a map table
+   IDEA a staff officer's field map: terrain, grease-pencil supply roads, counters
+   PICTURE the board itself, supply zones tinted per side, live roads flowing gold
+   COLOUR dark map-table green, sage terrain, blue you, red the computer, gold supply
+   TYPE Saira Stencil One for the name, Barlow and Barlow Condensed for the rest
+   LAYOUT laptop: board left, command panel right; phone: status strip, board, controls */
+:root{color-scheme:dark;--bg:#14201a;--panel:#1d2b24;--line:#30443a;--ink:#eef2e8;--mute:#a9b9a9;--blue:#3d86ff;--red:#ff5446;--gold:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(16px,3vw) 32px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:12px}
+h1{font:400 clamp(30px,5vw,44px)/1.05 "Saira Stencil One",Impact,sans-serif;margin:0;letter-spacing:.01em}
+header p{margin:0;color:var(--mute)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+.board{position:relative;background:#0c1410;border:2px solid var(--line);border-radius:10px;padding:6px;transition:border-color .3s}
+.board.ai{border-color:var(--red)}
+.board svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none}
+.side{display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.who{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 19px/1.2 "Barlow Condensed",sans-serif}
+.pips{display:flex;gap:5px}
+.pips i{width:14px;height:14px;border-radius:3px;background:#3a4d43}
+.pips i.on{background:var(--gold)}
+.alert{display:none;background:#4a1a16;border:2px solid var(--red);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:15px}
+.alert.show{display:block}
+.alert p{margin:0}.alert p+p{margin-top:6px}
+button.go{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.narr{display:none;margin-bottom:10px;display:none}
+.narr.show{display:grid;gap:6px}
+.narr p{margin:0;padding:8px 10px;border-radius:8px;border-left:4px solid var(--gold);background:#2a3a30;font-size:15px}
+.narr p.b{border-color:var(--blue)}.narr p.r{border-color:var(--red)}
+.narr p:first-child{font-size:16px;background:#33473b}
+.narr p.old{opacity:.65;font-size:14px}
+.hint{font-size:15px;color:var(--ink);min-height:3em;margin:0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+button{font:600 15px/1.2 Barlow,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid #4b6457;background:#273a31;color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:#30473c}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.42;cursor:not-allowed}
+button small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+#end{grid-column:1/-1;background:var(--gold);color:#1d1600;border-color:var(--gold);font-size:17px}
+#end:hover:not(:disabled){background:#ffd968}
+.log{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:4px;max-height:168px;overflow:auto}
+.log li{padding-left:12px;border-left:3px solid #4b6457;color:var(--mute)}
+.log li.b{border-color:var(--blue)}.log li.r{border-color:var(--red)}
+.log li:first-child{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:16px;height:12px;border-radius:2px;display:inline-block}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-top:16px}
+summary{cursor:pointer;font:700 19px "Barlow Condensed",sans-serif}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 28px}
+.how p{margin:8px 0;font-size:15px}
+.how b{color:var(--gold);font-weight:600}
+.over{position:absolute;inset:0;display:none;place-items:center;background:rgba(8,14,11,.72);border-radius:8px;padding:16px}
+.over.show{display:grid}
+.over div{background:var(--panel);border:2px solid var(--gold);border-radius:12px;padding:22px 26px;text-align:center;max-width:380px}
+.over h2{font:400 34px/1.1 "Saira Stencil One",sans-serif;margin:0 0 6px}
+.over p{margin:0 0 14px;color:var(--mute)}
+.flow{animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}}
+@media(max-width:600px){.wrap{padding-top:10px}.stat b{font-size:22px}}
+</style></head><body>
+<div class="wrap">
+<header><h1>Supply Lines</h1><p>You are Blue. Red is the computer. Starve their army before they starve yours.</p></header>
+<div class="game">
+ <div class="board" id="board"><svg id="map" viewBox="0 0 720 432" role="img" aria-label="Game board"></svg>
+  <div class="over" id="over"><div><h2 id="ovT"></h2><p id="ovP"></p><button id="again">Play again</button></div></div>
+ </div>
+ <div class="side">
+  <div class="card status">
+   <div class="who"><span id="who"></span><span class="pips" id="ap" title="Action points left"></span></div>
+   <div class="stat"><b id="turn"></b><span>turn of 30</span></div>
+   <div class="stat"><b id="stock"></b><span id="fore"></span></div>
+   <div class="stat"><b id="towns"></b><span>towns you · Red</span></div>
+  </div>
+  <div class="card">
+   <div class="narr" id="narr" aria-live="polite"></div>
+   <div class="alert" id="alert" role="status"></div>
+   <p class="hint" id="hint"></p>
+   <div class="btns">
+    <button id="depot">Build depot<small>4 supply · 1 AP</small></button>
+    <button id="road">Lay road<small>1 supply · 1 AP</small></button>
+    <button id="recruit">Recruit<small>5 supply · 1 AP</small></button>
+    <button id="newg">New map<small>restart</small></button>
+    <button id="demo" style="grid-column:1/-1">Watch a demo game<small>the computer plays Blue and explains each move</small></button>
+    <button id="end">End turn</button>
+   </div>
+   <div class="legend">
+    <span><i class="sw" style="background:rgba(61,134,255,.55)"></i>Your supply</span>
+    <span><i class="sw" style="background:rgba(255,84,70,.5)"></i>Red supply</span>
+    <span><i class="sw" style="background:var(--gold)"></i>Live road</span>
+   </div>
+  </div>
+  <div class="card"><ul class="log" id="log"></ul></div>
+ </div>
+</div>
+<details id="howto" open><summary>How to play</summary><div class="how">
+<p><b>Win</b> by knocking down Red's base (5 bars, it repairs 1 a turn), or by holding more towns when turn 30 ends.</p>
+<p><b>Supply.</b> Your base feeds the tiles around it. Depots and roads stretch that zone. Tinted tiles are supplied and the dashed edge is the limit. Gold flowing roads are connected; grey dashed ones are cut off.</p>
+<p><b>Hunger.</b> Each unit eats 1 supply a turn. A unit outside your zone loses 1 strength a turn and dies after 3. Units back in supply heal 1 a turn.</p>
+<p><b>Income.</b> 3 a turn from your base, plus 2 for each town you own that sits inside your zone. Walk onto a town to take it.</p>
+<p><b>Actions.</b> 5 action points a turn. Each move (up to 3 steps; hills and rivers cost 2, your own roads 1), attack, raid, build or recruit costs 1. A unit can move once and act once per turn.</p>
+<p><b>Depots.</b> A unit standing at least 3 tiles from your other depots can build one. It lays a road back to your network (up to 4 tiles) and supplies 2 tiles around it.</p>
+<p><b>Raids.</b> A unit on or next to an enemy road (gold ✕ marks) cuts it. Everything past the cut loses supply, and a red ✕ marks the gap. To repair one of yours, stand on it and click Lay road. Step onto an enemy depot to burn it and loot 3 supply.</p>
+<p><b>Combat.</b> Attackers deal 2 (only 1 into hills or towns), defenders hit back 1. Starving units hit softer. Often the better move is to cut the road behind an army, not to fight it.</p>
+</div></details>
+</div>
+<script>
+{
+const W=15,H=9,N=W*H,Z=48,MP=3,APT=5,MAXT=30,REC=5,DEP=4,ROAD=1,BHP=5;
+const C=i=>i%W,R=i=>(i/W)|0,ix=(c,r)=>r*W+c,mir=i=>N-1-i;
+const dist=(a,b)=>Math.abs(C(a)-C(b))+Math.abs(R(a)-R(b));
+const nbr=i=>{const c=C(i),r=R(i),o=[];if(c>0)o.push(i-1);if(c<W-1)o.push(i+1);if(r>0)o.push(i-W);if(r<H-1)o.push(i+W);return o};
+const COL=['#3d86ff','#ff5446'],NM=['You','Red'];
+let S,sup=[],sel=null,busy=false,rs=1;
+const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function newGame(){
+ rs=(Date.now()%2147483646)+1;for(let k=0;k<5;k++)rnd();
+ const M=[];for(let i=0;i<N;i++)M.push({t:'p',v:rnd(),town:null,road:null,dep:null});
+ for(let r=0;r<H;r++)M[ix(7,r)].t='r';
+ const f=1+Math.floor(rnd()*2);M[ix(7,f)].t='p';M[ix(7,H-1-f)].t='p';
+ M[ix(7,4)].town=-1;M[ix(7,4)].t='p';
+ const b0=ix(0,4);
+ for(let n=0,g=0;n<9&&g<500;g++){const i=ix(1+Math.floor(rnd()*6),Math.floor(rnd()*H));if(M[i].t!=='p'||dist(i,b0)<2)continue;M[i].t='h';M[mir(i)].t='h';n++}
+ for(const [a,b] of [[2,3],[3,5],[5,6]]){for(let g=0;g<300;g++){const i=ix(a+Math.floor(rnd()*(b-a+1)),Math.floor(rnd()*H));
+  if(M[i].town!==null||dist(i,b0)<3||M.some((t,j)=>t.town!==null&&dist(i,j)<3))continue;M[i].town=-1;M[mir(i)].town=-1;break}}
+ S={M,base:[b0,mir(b0)],bhp:[BHP,BHP],stock:[7,7],units:[],uid:1,cur:0,turn:1,ap:APT,over:null,log:[],alert:[]};
+ for(const i of [ix(1,3),ix(1,5)]){addUnit(0,i);addUnit(1,mir(i))}
+ sel=null;log('A new map. Your move.',-1);startTurn(0);
+}
+function addUnit(p,i){const u={id:S.uid++,p,i,s:3,out:0,mv:true,act:true};S.units.push(u);return u}
+const unitAt=i=>S.units.find(u=>u.i===i);
+function log(t,p){S.log.unshift({t,p});S.log.length=Math.min(S.log.length,30)}
+const where=i=>String.fromCharCode(65+C(i))+(R(i)+1);
+
+function computeSup(p){
+ const M=S.M,b=S.base[p],conn=new Set([b]),q=[b];
+ while(q.length){const i=q.pop();for(const n of nbr(i))if(!conn.has(n)&&(M[n].road===p||M[n].dep===p)){conn.add(n);q.push(n)}}
+ const area=new Uint8Array(N);
+ for(const i of conn){const rad=i===b?3:M[i].dep===p?2:1;for(let j=0;j<N;j++)if(dist(i,j)<=rad)area[j]=1}
+ return {conn,area};
+}
+function refresh(){sup=[computeSup(0),computeSup(1)]}
+const townsOf=(p,s)=>S.M.reduce((n,t,i)=>n+(t.town===p&&(!s||s.area[i])?1:0),0);
+
+function startTurn(p){
+ refresh();const s=sup[p];const inc=3+2*townsOf(p,s);S.stock[p]+=inc;
+ let hungry=0,died=0;
+ for(const u of S.units.filter(u=>u.p===p)){
+  if(s.area[u.i]&&S.stock[p]>=1){S.stock[p]--;u.out=0;if(u.s<3)u.s++}
+  else{u.out++;u.s--;hungry++;if(u.s<=0)died++}
+  u.mv=false;u.act=false;
+ }
+ S.units=S.units.filter(u=>u.s>0);
+ S.bhp[p]=Math.min(BHP,S.bhp[p]+1);S.ap=APT;
+ if(hungry)log(`${NM[p]}: ${hungry} unit${hungry>1?'s':''} without supply${died?`, ${died} starved to death`:''}.`,p);
+}
+function cost(i,p){const t=S.M[i];if(t.road===p)return 1;return t.t==='p'?1:2}
+function reach(u){
+ const best=new Array(N).fill(99),q=[u.i];best[u.i]=0;
+ while(q.length){q.sort((a,b)=>best[a]-best[b]);const i=q.shift();
+  for(const n of nbr(i)){if(unitAt(n)||n===S.base[1-u.p]||n===S.base[u.p])continue;const c=best[i]+cost(n,u.p);if(c<=MP&&c<best[n]){best[n]=c;q.push(n)}}}
+ return best;
+}
+function opts(u){
+ const o={mv:[],att:[],raid:[]};if(S.ap<=0||u.p!==S.cur)return o;
+ if(!u.mv){const b=reach(u);for(let i=0;i<N;i++)if(i!==u.i&&b[i]<=MP)o.mv.push(i)}
+ if(!u.act){
+  for(const n of nbr(u.i)){const v=unitAt(n);if((v&&v.p!==u.p)||n===S.base[1-u.p])o.att.push(n)}
+  for(const n of [u.i,...nbr(u.i)])if(S.M[n].road===1-u.p)o.raid.push(n);
+ }
+ return o;
+}
+const hard=i=>S.M[i].t==='h'||S.M[i].town!==null;
+function dmgOf(u,t){const base=t===S.base[1-u.p]?2:hard(t)?1:2;return Math.max(1,base-(u.out>0?1:0))}
+function minNode(p,i){let m=dist(i,S.base[p]);S.M.forEach((t,j)=>{if(t.dep===p)m=Math.min(m,dist(i,j))});return m}
+function depotPath(u){
+ const p=u.p,M=S.M,t=M[u.i];
+ if(t.t==='r'||t.town!==null||t.dep!==null||t.road===1-p||minNode(p,u.i)<3)return null;
+ const conn=sup[p].conn;if(conn.has(u.i))return [];
+ const prev=new Map([[u.i,-1]]);let q=[u.i];
+ for(let d=0;d<=4&&q.length;d++){const nq=[];
+  for(const i of q)for(const n of nbr(i)){if(prev.has(n))continue;
+   if(conn.has(n)){const path=[];let k=i;while(k!==u.i){path.push(k);k=prev.get(k)}return path}
+   if(d<4&&M[n].dep!==1-p&&n!==S.base[1-p]&&M[n].road!==1-p){prev.set(n,i);nq.push(n)}}
+  q=nq;}
+ return null;
+}
+function canRoad(u){const t=S.M[u.i];return t.road===null&&t.dep===null&&u.i!==S.base[u.p]&&nbr(u.i).some(n=>sup[u.p].conn.has(n))}
+
+/* actions */
+function doMove(u,i){
+ const p=u.p,t=S.M[i];u.i=i;u.mv=true;S.ap--;
+ if(t.town!==null&&t.town!==p){log(`${NM[p]} took the town at ${where(i)}.`,p);t.town=p}
+ if(t.dep===1-p){const before=computeSup(1-p);t.dep=null;t.road=null;t.cut=1-p;S.stock[p]+=3;const w=`${NM[p]} burned ${p?'your':"Red's"} depot at ${where(i)}`;log(w+' (+3 supply).'+hurt(1-p,before,w),p)}
+}
+function doAttack(u,t){
+ const p=u.p,d=dmgOf(u,t);u.act=true;u.mv=true;S.ap--;
+ if(t===S.base[1-p]){S.bhp[1-p]-=d;u.s-=1;log(`${NM[p]} hit ${p?'your':"Red's"} base for ${d}.`,p);
+  if(S.bhp[1-p]<=0)S.over={w:p,why:p?'Red stormed your base.':"You stormed Red's base."}}
+ else{const f=unitAt(t);f.s-=d;if(f.s>0&&f.out===0)u.s-=1;
+  log(`${NM[p]} attacked at ${where(t)}${f.s<=0?' and destroyed the unit':''}.`,p)}
+ if(u.s<=0)log(`${NM[p]==='You'?'Your':"Red's"} attacker fell.`,p);
+ S.units=S.units.filter(x=>x.s>0);if(sel&&!S.units.some(x=>x.id===sel))sel=null;
+}
+function hurt(q,before,what){
+ const after=computeSup(q),M=S.M;
+ const d=M.reduce((n,t,j)=>n+(t.dep===q&&before.conn.has(j)&&!after.conn.has(j)?1:0),0);
+ const u=S.units.filter(x=>x.p===q&&before.area[x.i]&&!after.area[x.i]).length;
+ const parts=[];if(d)parts.push(`${d} depot${d>1?'s':''}`);if(u)parts.push(`${u} soldier${u>1?'s':''}`);
+ const lost=parts.length?` ${parts.join(' and ')} now cut off from ${q?"Red's":'your'} base.`:'';
+ if(q===0){S.alert=S.alert||[];S.alert.push(`${what}.${lost} ${lost?'Stand a soldier on the marked square and click Lay road to repair it.':''}`)}
+ return lost;
+}
+function doRaid(u,i){const q=1-u.p,before=computeSup(q);S.M[i].road=null;S.M[i].cut=q;u.act=true;S.ap--;
+ const w=`${NM[u.p]} cut ${u.p?'your':"Red's"} road at ${where(i)}`;log(w+'.'+hurt(q,before,w),u.p)}
+function doDepot(u){const path=depotPath(u);if(!path)return;const p=u.p;S.M[u.i].dep=p;S.M[u.i].cut=null;for(const k of path){S.M[k].road=p;if(S.M[k].cut===p)S.M[k].cut=null}S.stock[p]-=DEP;u.act=true;S.ap--;log(`${NM[p]} built a depot at ${where(u.i)}.`,p)}
+function doRoad(u){S.M[u.i].road=u.p;S.M[u.i].cut=null;S.stock[u.p]-=ROAD;u.act=true;S.ap--;log(`${NM[u.p]} laid road at ${where(u.i)}.`,u.p)}
+function doRecruit(p){const u=addUnit(p,S.base[p]);S.stock[p]-=REC;S.ap--;log(`${NM[p]} raised a new unit.`,p);return u}
+
+function endTurn(){
+ if(S.over||busy)return;sel=null;
+ if(S.cur===1&&S.turn>=MAXT){const a=townsOf(0),b=townsOf(1);
+  const sa=S.units.filter(u=>!u.p).reduce((n,u)=>n+u.s,0),sb=S.units.filter(u=>u.p).reduce((n,u)=>n+u.s,0);
+  const w=a!==b?(a>b?0:1):sa!==sb?(sa>sb?0:1):-1;
+  S.over={w,why:`Time. Towns ${a} to ${b}${a===b?`, army strength ${sa} to ${sb}`:''}.`};render();return}
+ if(S.cur===0)S.alert=[];S.cur=1-S.cur;if(S.cur===0)S.turn++;startTurn(S.cur);render();
+ if(S.cur===1||S.demo)runAI();
+}
+
+/* computer opponent */
+function roadValues(q){
+ const before=sup[q],vals=new Map(),M=S.M;
+ const score=s=>S.units.filter(u=>u.p===q&&s.area[u.i]).length*2+M.reduce((n,t,j)=>n+((t.dep===q&&s.conn.has(j))?2:0)+((t.town===q&&s.area[j])?2:0),0);
+ const b=score(before);
+ for(const i of before.conn){if(M[i].road!==q)continue;M[i].road=null;vals.set(i,b-score(computeSup(q)));M[i].road=q}
+ return vals;
+}
+function aiStep(p){
+ const q=1-p;if(S.ap<=0||S.over)return false;refresh();
+ const my=S.units.filter(u=>u.p===p),foe=S.units.filter(u=>u.p===q),base=S.base[p],eb=S.base[q],M=S.M,sp=sup[p].area;
+ const threat=foe.some(f=>dist(f.i,base)<=3),cv=roadValues(q),Me=p?'Red':'Blue',Them=p?'Blue':'Red';
+ let best={s:0};const consider=(s,fn,why)=>{if(s>best.s)best={s,fn,why}};
+ if(!unitAt(base)&&S.stock[p]>=REC&&my.length<8&&(my.length<3||threat||S.stock[p]>=REC+my.length+3))consider(threat?14:my.length<3?11:6,()=>doRecruit(p),
+  threat?`${Me} sees enemies near home and trains a new soldier (5 food) to defend.`:`${Me} has spare food, so it trains a new soldier at its base (5 food).`);
+ const goals=[];
+ M.forEach((t,i)=>{
+  if(t.town!==null&&t.town!==p)goals.push({i,w:i===ix(7,4)?12:11,k:t.town===q?`heads to capture ${Them}'s town at ${where(i)} (takes away their food income)`:`heads for the empty town at ${where(i)}: owning it adds 2 food a turn`});
+  if(t.dep===q)goals.push({i,w:12,k:`heads for ${Them}'s depot at ${where(i)} to burn it`});
+  if(cv.get(i)>0)goals.push({i,w:7+cv.get(i)*2.5,adj:1,k:`heads for a weak spot in ${Them}'s road at ${where(i)}: cutting it there would starve their troops`});
+ });
+ goals.push({i:eb,w:S.turn>12?11:6,adj:1,k:`marches toward ${Them}'s base`});
+ for(const f of foe)if(f.s<=1||f.out>0)goals.push({i:f.i,w:8,adj:1,k:`hunts a weak, hungry ${Them} soldier at ${where(f.i)}`});
+ if(threat)goals.push({i:base,w:14,adj:1,k:'rushes home to guard the base'});
+ for(const u of my){
+  const o=opts(u),inS=sp[u.i];
+  for(const t of o.att){if(t===eb){consider(20,()=>doAttack(u,t),`${Me} is next to ${Them}'s base, so it attacks it. Five hits and the game is won.`);continue}
+   const f=unitAt(t);consider(7+(dmgOf(u,t)>=f.s?8:0)+(dist(t,base)<=3?5:0)-(u.s<=1?5:0)+f.out*2,()=>doAttack(u,t),
+    `${Me} attacks the ${Them} soldier at ${where(t)}${dmgOf(u,t)>=f.s?', which is weak enough to be wiped out':''}.`)}
+  for(const t of o.raid){const v=cv.get(t)||0;consider(v>0?8+v*3:2.5,()=>doRaid(u,t),
+   v>0?`${Me} cuts ${Them}'s road at ${where(t)}. This is the key trick: everything past the cut stops getting food.`:`${Me} cuts a spare piece of ${Them}'s road at ${where(t)}, just to cause trouble.`)}
+  if(!u.act&&S.stock[p]>=DEP+2&&depotPath(u))consider(!inS||minNode(p,u.i)>=4?10:4,()=>doDepot(u),
+   inS?`${Me}'s soldier at ${where(u.i)} is near the edge of its fed area, so it builds a depot (4 food). The road links back home and the fed area grows.`:`${Me}'s soldier at ${where(u.i)} is outside its fed area and getting hungry, so it builds a depot (4 food) to bring the food to itself.`);
+  if(!u.act&&!inS&&S.stock[p]>=ROAD&&canRoad(u))consider(9,()=>doRoad(u),`${Me}'s soldier at ${where(u.i)} is cut off, so it lays a road (1 food) to plug the gap and reconnect.`);
+  if(!u.mv&&S.ap>0){
+   const noise=rnd()*1.5;
+   const val=(i,want)=>{let m=-20,k='';for(const g of goals){const d=Math.max(0,dist(i,g.i)-(g.adj||0)),v=g.w-1.3*d+(d===0?3:0);if(v>m){m=v;k=g.k}}
+    if(want)return k;return m+(sp[i]?1:(u.s<=1?-6:u.s<=2&&!inS?-3:-.5))+(sp[i]&&!inS&&u.s<=2?5:0)};
+   const stay=val(u.i);let bi=-1,bv=-99;
+   for(const i of o.mv){const v=val(i)+rnd()*.6;if(v>bv){bv=v;bi=i}}
+   if(bi>=0&&bv-stay>.4){const why=!inS&&sp[bi]&&u.s<=2?`${Me}'s soldier is starving, so it walks back into its fed area to eat and heal.`:`${Me}'s soldier at ${where(u.i)} ${val(bi,1)}.${!sp[bi]?' It is stepping outside its fed area, so it will need a depot soon.':''}`;
+    consider(3+bv-stay+noise,()=>doMove(u,bi),why)}
+  }
+ }
+ if(best.s<=0)return false;best.fn();if(S.demo){S.narr.unshift({t:S.turn,p,w:best.why});S.narr.length=Math.min(S.narr.length,4)}return true;
+}
+async function runAI(){
+ busy=true;render();const slow=S.demo?(S.cur===0?1500:1000):450;await sleep(S.demo?700:500);
+ for(let k=0;k<12;k++){if(!aiStep(S.cur))break;render();await sleep(slow);if(S.over)break}
+ busy=false;if(S.over){render();return}
+ endTurn();
+}
+
+/* input */
+function clickTile(i){
+ if(busy||S.over||S.cur!==0||S.demo)return;refresh();
+ const u=sel&&S.units.find(x=>x.id===sel);
+ if(u){const o=opts(u);
+  if(o.att.includes(i)){doAttack(u,i);return render()}
+  if(o.raid.includes(i)&&(!unitAt(i)||i===u.i)){doRaid(u,i);return render()}
+  if(o.mv.includes(i)){doMove(u,i);return render()}}
+ const v=unitAt(i);sel=v&&v.p===0&&(!u||v.id!==u.id)?v.id:null;render();
+}
+
+/* drawing */
+function drawMap(){
+ const M=S.M;let o=`<defs>
+ <g id="hill"><path d="M4 40 Q16 12 28 40Z" fill="#7f9a5c"/><path d="M16 40 Q16 12 28 40Z" fill="#6b8650"/><path d="M20 40 Q32 6 44 40Z" fill="#8aa765"/><path d="M32 40 Q32 6 44 40Z" fill="#728e55"/></g>
+ <g id="town"><rect x="10" y="22" width="12" height="14" fill="#efe6d2"/><path d="M8 23 L16 14 L24 23Z" fill="#8c4a32"/><rect x="24" y="18" width="14" height="18" fill="#f7f0de"/><path d="M22 19 L31 9 L40 19Z" fill="#a85a3c"/><rect x="28" y="26" width="5" height="10" fill="#5b4636"/></g>
+ </defs>`;
+ for(let i=0;i<N;i++){const x=C(i)*Z,y=R(i)*Z,t=M[i];
+  if(t.t==='r')o+=`<rect x="${x}" y="${y}" width="${Z}" height="${Z}" fill="#3b7fbd"/><path d="M${x+6} ${y+16} q6 -5 12 0 t12 0 t12 0 M${x+4} ${y+32} q6 -5 12 0 t12 0 t12 0" stroke="#7fb5e6" stroke-width="2" fill="none"/>`;
+  else{o+=`<rect x="${x}" y="${y}" width="${Z}" height="${Z}" fill="hsl(${78+t.v*10} 32% ${60+t.v*7}%)"/>`;if(t.t==='h')o+=`<use href="#hill" x="${x}" y="${y}"/>`}
+ }
+ for(const p of [0,1]){const a=sup[p].area;
+  for(let i=0;i<N;i++)if(a[i])o+=`<rect x="${C(i)*Z}" y="${R(i)*Z}" width="${Z}" height="${Z}" fill="${COL[p]}" opacity=".24"/>`;
+  let e='';for(let i=0;i<N;i++){if(!a[i])continue;const x=C(i)*Z,y=R(i)*Z;
+   if(C(i)>0&&!a[i-1])e+=`M${x+1} ${y}v${Z}`;if(C(i)<W-1&&!a[i+1])e+=`M${x+Z-1} ${y}v${Z}`;
+   if(R(i)>0&&!a[i-W])e+=`M${x} ${y+1}h${Z}`;if(R(i)<H-1&&!a[i+W])e+=`M${x} ${y+Z-1}h${Z}`}
+  o+=`<path d="${e}" stroke="${COL[p]}" stroke-width="2.5" stroke-dasharray="6 4" fill="none"/>`}
+ let g='';for(let c=1;c<W;c++)g+=`M${c*Z} 0v${H*Z}`;for(let r=1;r<H;r++)g+=`M0 ${r*Z}h${W*Z}`;
+ o+=`<path d="${g}" stroke="#0c1410" stroke-opacity=".14" fill="none"/>`;
+ for(const p of [0,1]){const conn=sup[p].conn,isN=i=>M[i].road===p||M[i].dep===p||i===S.base[p];let out='',inn='',dead='',dout='';
+  for(let i=0;i<N;i++){if(!isN(i))continue;const x=C(i)*Z+24,y=R(i)*Z+24;let linked=false;
+   for(const n of [i+1,i+W]){if((n===i+1&&C(i)===W-1)||n>=N||!isN(n))continue;linked=true;const l=`M${x} ${y}L${C(n)*Z+24} ${R(n)*Z+24}`;(conn.has(i)&&conn.has(n)?(out+=l,inn+=l):(dout+=l,dead+=l))}
+   if(!linked&&M[i].road===p&&!nbr(i).some(isN)){const l=`M${x-6} ${y}h12`;(conn.has(i)?(out+=l,inn+=l):(dout+=l,dead+=l))}}
+  o+=`<path d="${dout}" stroke="${COL[p]}" stroke-opacity=".35" stroke-width="8" stroke-linecap="round" fill="none"/><path d="${out}" stroke="${COL[p]}" stroke-width="10" stroke-linecap="round" fill="none"/><path d="${dead}" stroke="#d9d4c4" stroke-width="3" stroke-dasharray="4 5" fill="none"/><path class="flow" d="${inn}" stroke="#ffc93c" stroke-width="3.5" stroke-dasharray="10 8" stroke-linecap="round" fill="none"/>`}
+ for(let i=0;i<N;i++){const t=M[i],x=C(i)*Z,y=R(i)*Z;
+  if(t.town!==null)o+=`<use href="#town" x="${x}" y="${y}"/><path d="M${x+6} ${y+6}v14" stroke="#222" stroke-width="1.5"/><path d="M${x+7} ${y+6}h11l-3 4 3 4h-11z" fill="${t.town<0?'#f3efe2':COL[t.town]}" stroke="#222" stroke-width="1"/>`;
+  if(t.dep!==null){const ok=sup[t.dep].conn.has(i);o+=`<g opacity="${ok?1:.55}"><rect x="${x+11}" y="${y+13}" width="26" height="22" rx="2" fill="#7a5a34" stroke="${COL[t.dep]}" stroke-width="3"/><path d="M${x+11} ${y+24}h26M${x+24} ${y+13}v22" stroke="#4d3920" stroke-width="2"/></g>${ok?'':`<text x="${x+38}" y="${y+16}" font-size="18" font-weight="700" fill="${COL[1]}" stroke="#fff" stroke-width="3" paint-order="stroke">!</text>`}`}
+ }
+ S.M.forEach((t,i)=>{if(t.cut==null||t.road!==null||t.dep!==null)return;const x=C(i)*Z+24,y=R(i)*Z+24;
+  o+=`<circle cx="${x}" cy="${y}" r="12" fill="#fff" stroke="${t.cut?'#ff5446':'#e0201a'}" stroke-width="3"/><path d="M${x-5} ${y-5}l10 10m0-10l-10 10" stroke="#e0201a" stroke-width="3" stroke-linecap="round"/>`});
+ for(const p of [0,1]){const i=S.base[p],x=C(i)*Z,y=R(i)*Z;
+  o+=`<path d="M${x+24} ${y+4}L${x+43} ${y+17}L${x+36} ${y+40}H${x+12}L${x+5} ${y+17}Z" fill="${COL[p]}" stroke="#fff" stroke-width="2.5"/><path d="M${x+24} ${y+12}l4 8h8l-6 5 2 8-8-5-8 5 2-8-6-5h8z" fill="#fff"/>`;
+  for(let k=0;k<BHP;k++)o+=`<rect x="${x+6+k*7.6}" y="${y+42}" width="6" height="4" fill="${k<S.bhp[p]?'#fff':'#0c1410'}" opacity="${k<S.bhp[p]?1:.5}"/>`}
+ const u=sel&&S.units.find(x=>x.id===sel);
+ if(u&&S.cur===0&&!busy){const op=opts(u);
+  for(const i of op.mv)o+=`<rect x="${C(i)*Z+3}" y="${R(i)*Z+3}" width="${Z-6}" height="${Z-6}" rx="6" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-width="2"/>`;
+  for(const i of op.raid)o+=`<path d="M${C(i)*Z+14} ${R(i)*Z+14}l20 20m0-20l-20 20" stroke="#ffc93c" stroke-width="6" stroke-linecap="round"/><path d="M${C(i)*Z+14} ${R(i)*Z+14}l20 20m0-20l-20 20" stroke="#1d1600" stroke-width="2" stroke-linecap="round"/>`;
+  for(const i of op.att)o+=`<circle cx="${C(i)*Z+24}" cy="${R(i)*Z+24}" r="21" fill="none" stroke="#ff2a1a" stroke-width="3.5" stroke-dasharray="8 4"/>`}
+ for(const v of S.units){const x=C(v.i)*Z+24,y=R(v.i)*Z+24,cut=!sup[v.p].area[v.i],done=v.p===S.cur&&((v.mv&&v.act)||S.ap<=0);
+  o+=`<g opacity="${done&&v.p===0?.6:1}"><ellipse cx="${x+2}" cy="${y+16}" rx="14" ry="4" fill="#000" opacity=".3"/>`;
+  if(cut)o+=`<circle cx="${x}" cy="${y}" r="19" fill="none" stroke="#ffb000" stroke-width="3" stroke-dasharray="5 3"/>`;
+  if(v.id===sel)o+=`<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#ffc93c" stroke-width="4"/>`;
+  o+=`<circle cx="${x}" cy="${y}" r="15" fill="${COL[v.p]}" stroke="#fff" stroke-width="2.5"/><path d="M${x-7} ${y-1}l7-6 7 6M${x-7} ${y+5}l7-6 7 6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for(let k=0;k<3;k++)o+=`<rect x="${x-10+k*7.5}" y="${y-23}" width="5.5" height="5" rx="1" fill="${k<v.s?'#fff':'#0c1410'}" stroke="#0c1410" stroke-width="1"/>`;
+  if(cut)o+=`<circle cx="${x+14}" cy="${y+12}" r="8" fill="#ffb000" stroke="#0c1410" stroke-width="1.5"/><text x="${x+14}" y="${y+16.5}" font-size="12" font-weight="700" text-anchor="middle" fill="#1d1600">${v.s}</text>`;
+  o+='</g>'}
+ for(let i=0;i<N;i++)o+=`<rect data-i="${i}" x="${C(i)*Z}" y="${R(i)*Z}" width="${Z}" height="${Z}" fill="transparent" style="cursor:pointer"/>`;
+ return o;
+}
+function hint(){
+ if(S.over)return '';
+ if(S.demo)return 'Watching the demo. Press Stop demo at any time to take over Blue.';
+ if(S.cur===1)return 'Red is moving…';
+ const u=sel&&S.units.find(x=>x.id===sel);
+ if(S.ap<=0)return 'Out of action points. End your turn.';
+ if(!u)return S.M.some(t=>t.cut===0&&t.road===null)?'Red-ringed ✕ squares mark where your roads were cut. Move a soldier onto one and click Lay road to repair.':'Pick one of your units. Tinted tiles are in supply; units outside them starve.';
+ const inS=sup[0].area[u.i];
+ if(S.M[u.i].cut===0&&S.M[u.i].road===null)return canRoad(u)&&!u.act?'This square is where your road was cut. Click Lay road (1 supply) to repair it.':'This square is where your road was cut. Fix the gap nearer your base first: Lay road only works next to a road that still reaches home.';
+ let t=`Strength ${u.s}/3, ${inS?'in supply':`cut off: ${u.s} turn${u.s>1?'s':''} until it starves`}. `;
+ const o=opts(u);
+ if(o.mv.length)t+='White squares: move. ';
+ if(o.att.length)t+='Red rings: attack. ';
+ if(o.raid.length)t+='Gold ✕: cut their road. ';
+ if(!u.act&&depotPath(u)&&!o.att.length&&!o.raid.length)t+='It can build a depot here. ';
+ if(!u.act&&canRoad(u))t+='It can lay road here. ';
+ if(!o.mv.length&&u.act)t+='This unit is done for the turn.';
+ return t;
+}
+function render(){
+ refresh();$('map').innerHTML=drawMap();
+ const mine=S.cur===0&&!busy&&!S.over&&!S.demo,u=sel&&S.units.find(x=>x.id===sel);
+ $('board').classList.toggle('ai',S.cur===1&&!S.over);
+ $('who').textContent=S.over?'Game over':S.demo?(S.cur===0?'Demo: Blue is moving':'Demo: Red is moving'):S.cur===0?'Your turn':'Red is moving';
+ $('demo').innerHTML=S.demo?'Stop demo<small>take over Blue from here</small>':'Watch a demo game<small>the computer plays Blue and explains each move</small>';
+ const nr=S.demo&&S.narr?S.narr:[];$('narr').classList.toggle('show',nr.length>0);
+ $('narr').innerHTML=nr.map((n,k)=>`<p class="${n.p===0?'b':n.p===1?'r':''}${k?' old':''}">${n.w.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p>`).join('');
+ $('ap').innerHTML=Array.from({length:APT},(_,k)=>`<i class="${k<S.ap&&(S.cur===0||busy)?'on':''}"></i>`).join('');
+ $('turn').textContent=S.turn;$('stock').textContent=S.stock[0];
+ const inc=3+2*townsOf(0,sup[0]),up=S.units.filter(x=>x.p===0&&sup[0].area[x.i]).length;
+ $('fore').textContent=`supply · next ${inc-up>=0?'+':''}${inc-up}`;
+ $('towns').textContent=`${townsOf(0)} · ${townsOf(1)}`;
+ $('hint').textContent=hint();
+ const al=(S.cur===0&&!S.over&&!S.demo&&S.alert)||[];$('alert').classList.toggle('show',al.length>0);
+ $('alert').innerHTML=al.map(a=>`<p>${a.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p>`).join('');
+ const dp=u&&!u.act&&S.ap>0&&depotPath(u);
+ $('depot').disabled=!(mine&&dp&&S.stock[0]>=DEP);
+ $('road').disabled=!(mine&&u&&!u.act&&S.ap>0&&S.stock[0]>=ROAD&&canRoad(u));
+ $('road').classList.toggle('go',!$('road').disabled&&S.M[u.i].cut===0);
+ $('recruit').disabled=!(mine&&S.ap>0&&S.stock[0]>=REC&&!unitAt(S.base[0]));
+ $('end').disabled=!mine;
+ $('log').innerHTML=S.log.slice(0,12).map(l=>`<li class="${l.p===0?'b':l.p===1?'r':''}">${l.t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</li>`).join('');
+ const ov=$('over');ov.classList.toggle('show',!!S.over);
+ if(S.over){$('ovT').textContent=S.demo?(S.over.w===0?'Blue wins':S.over.w===1?'Red wins':'Draw'):S.over.w===0?'Victory':S.over.w===1?'Defeat':'Draw';$('ovP').textContent=S.demo?S.over.why.replace(/^You /,'Blue ').replace(/your/g,"Blue's").replace('Towns ','Towns Blue ')+' Press Play again for your own game.':S.over.why}
+}
+$('map').addEventListener('click',e=>{const i=e.target.closest('[data-i]');if(i)clickTile(+i.dataset.i)});
+$('depot').onclick=()=>{const u=S.units.find(x=>x.id===sel);if(u){doDepot(u);render()}};
+$('road').onclick=()=>{const u=S.units.find(x=>x.id===sel);if(u){doRoad(u);render()}};
+$('recruit').onclick=()=>{const u=doRecruit(0);sel=null;render()};
+$('end').onclick=endTurn;
+$('newg').onclick=()=>{if(busy||S.demo)return;newGame();render()};
+$('demo').onclick=()=>{if(S.demo){S.demo=false;render();return}if(busy)return;newGame();S.demo=true;S.narr=[{t:1,p:-1,w:'Demo started. Blue (left) is played by the computer too. Read the moves here as they happen.'}];render();runAI()};
+$('again').onclick=()=>{newGame();render()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){sel=null;render()}else if(e.key==='e'&&!e.target.closest('input'))endTurn()});
+window.SL={get S(){return S},aiStep,endTurn,clickTile,opts,refresh,get sup(){return sup},set busy(b){busy=b}};
+window.claude?.hot?.snapshot?.(()=>({S}));
+const start=d=>{if(d&&d.S&&d.S.M){S=d.S;sel=null}else newGame();render();if((S.cur===1||S.demo)&&!S.over)runAI()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body></html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ration</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* VOICE: calm winter survival board game, plain words, one screen.
+   IDEA: a snowed-in town's ration board: the street, the stores, today's three choices.
+   PICTURE: a night street of five houses; lit windows are your people, chimney smoke is your fuel.
+   COLOUR and TYPE: snow ground, slate ink, wheat for food, hearth orange for fuel, blue for people, plum for hope; Zilla Slab + Nunito Sans.
+   LAYOUT: title + day, 3-line rules, street + meters, three choice cards, what-happened note, coming-later tray. Stacks on phones. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#e8eef2,#10171c);--panel:light-dark(#ffffff,#1a242b);--ink:light-dark(#1b2730,#e8eef2);--mute:light-dark(#5b6873,#9fb0bc);--line:light-dark(#cfd9e0,#2c3a44);
+ --food:light-dark(#a5761c,#e0b257);--fuel:light-dark(#c4501f,#f08a5a);--ppl:light-dark(#2d67a3,#79b0ec);--hope:light-dark(#7a4a93,#c69be0);
+ --bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fbe3e0,#3d1d1b);--good:light-dark(#2e7d4f,#7ed6a0);--goodbg:light-dark(#dcf1e4,#173325);
+ --sky:light-dark(#22364a,#0a1219);--snow:light-dark(#f4f8fb,#c9d5de)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(18px,3vw,34px) max(4vw,14px) 40px}
+h1{font:700 clamp(34px,5vw,48px)/1.05 "Zilla Slab",Georgia,serif;margin:0}
+h2{font:700 22px/1.2 "Zilla Slab",Georgia,serif;margin:0 0 8px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.day{font-weight:800;font-size:18px}.day small{font-weight:400;color:var(--mute);font-size:15px}
+.rules{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:5px;max-width:780px}
+.rules li{padding-left:34px;position:relative}
+.rules li b.n{position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;display:grid;place-items:center}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:700 16px/1 "Nunito Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--ppl);outline-offset:2px}
+button.ghost{border-color:var(--line)}
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:20px}
+.street{border-radius:16px;overflow:hidden;background:var(--sky);aspect-ratio:16/8}
+.street svg{display:block;width:100%;height:100%}
+.meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.m{background:var(--panel);border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+.m .lab{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.m .val{font:800 28px/1 "Nunito Sans",sans-serif}
+.m .bar{height:8px;border-radius:5px;background:var(--line);margin:7px 0 4px;overflow:hidden}
+.m .bar i{display:block;height:100%;border-radius:5px;transition:width .5s}
+.m .sub{font-size:13px;color:var(--mute)}
+.m .sub b.warn{color:var(--bad)}
+.side{display:flex;flex-direction:column;gap:12px}
+.later{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.later ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.later li{background:var(--bg);border-radius:20px;padding:3px 10px 3px 8px;display:flex;gap:5px;align-items:center}
+.later svg{width:12px;height:16px;flex:none}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;font-weight:400;line-height:1.4;min-height:0;height:auto;transition:transform .2s,border-color .2s}
+.card:hover:not(:disabled){border-color:var(--ink);transform:translateY(-2px)}
+.card.pick:disabled{opacity:1}.card.pick{border-color:var(--ppl);box-shadow:0 0 0 4px color-mix(in srgb,var(--ppl) 30%,transparent)}
+.card .t{font:700 20px/1.15 "Zilla Slab",serif}
+.card .now{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-weight:800;font-size:14px;border-radius:6px;padding:2px 8px;background:var(--bg);white-space:nowrap}
+.c-food{color:var(--food)}.c-fuel{color:var(--fuel)}.c-people{color:var(--ppl)}.c-morale{color:var(--hope)}
+.card .hint{font-size:14px;color:var(--mute);font-style:italic}
+.card .fol{font-size:13px;font-weight:700;color:var(--mute);display:flex;gap:6px;align-items:center;margin-top:auto}
+.card .fol svg{width:11px;height:15px}
+.note{margin-top:18px;background:var(--panel);border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+.note p{margin:4px 0}
+.note .lands{background:var(--badbg);border-left:4px solid var(--bad);padding:6px 10px;border-radius:6px}
+.note .lands.pos{background:var(--goodbg);border-left-color:var(--good)}
+.note .ev{color:var(--mute)}
+.note .short{color:var(--bad);font-weight:700}
+.demo{background:var(--goodbg);border-left:4px solid var(--good);padding:8px 12px;border-radius:6px;margin-top:12px}
+.demo[hidden]{display:none}
+details{margin-top:16px}summary{cursor:pointer;font-weight:700;min-height:32px}
+.log p{margin:3px 0;font-size:14px}
+.over{margin-top:18px;background:var(--panel);border:2px solid var(--ink);border-radius:16px;padding:18px}
+.over table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+.over td,.over th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.over td.r{white-space:nowrap}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:minmax(0,1fr)}.card .t{font-size:19px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="wrap">
+ <div class="top">
+  <div><h1>Ration</h1><div class="day" id="day"></div></div>
+  <div class="btns"><button id="demoBtn" class="ghost">Watch a demo turn</button><button id="newBtn">New game</button></div>
+ </div>
+ <ul class="rules">
+  <li><b class="n">1</b>Keep your snowed-in town alive for 20 days. Every night people eat food and burn fuel.</li>
+  <li><b class="n">2</b>Each day pick one of three choices. You see what you get now; some choices also have a later effect you can't see.</li>
+  <li><b class="n">3</b>Lose if hope hits zero or fewer than 8 people remain. Big quick wins often bite back a few days later.</li>
+ </ul>
+ <div class="main">
+  <div class="street" id="street"></div>
+  <div class="side"><div class="meters" id="meters"></div><div class="later" id="later"></div></div>
+ </div>
+ <div class="demo" id="demoNote" hidden></div>
+ <div class="cards" id="cards"></div>
+ <div class="note" id="note"></div>
+ <div id="over"></div>
+ <details><summary>Full diary</summary><div class="log" id="log"></div></details>
+</div>
+<script>
+{
+const DAYS=20,MIN_PEOPLE=8;
+const HG='<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M1 1h10M1 15h10M2 1c0 5 8 5 8 7s-8 2-8 7M10 1c0 5-8 5-8 7s8 2 8 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const NAMES={food:'food',fuel:'fuel',people:'people',morale:'hope'};
+// kind: safe (no later), quick (good now, cost later), invest (cost now, good later)
+const CARDS=[
+ {id:'seed',kind:'quick',once:1,name:'Eat the seed grain',now:{food:12},hint:'That seed was for spring.',later:{in:6,morale:-20,text:'No seed is left for spring planting, and people lose hope'}},
+ {id:'cut',kind:'quick',name:'Cut rations',now:{food:6},hint:'Hungry people get sick.',later:{in:3,people:-1,morale:-6,text:'Weak from short rations, one person fell ill and left for the city'}},
+ {id:'orchard',kind:'quick',once:1,name:'Cut down the orchard',now:{fuel:10},hint:'Those trees fed you too.',later:{in:5,food:-8,text:'The orchard’s late-winter apples never come. You had counted on that food'}},
+ {id:'lie',kind:'quick',name:'Say all is well',now:{morale:10},hint:'People notice empty shelves.',later:{in:4,morale:-20,text:'People found the stores emptier than you said. Trust is broken'}},
+ {id:'mill',kind:'quick',once:1,name:'Strip the old mill for wood',now:{fuel:9},hint:'The roof is already shaky.',later:{in:4,chance:.65,people:-1,morale:-5,text:'The stripped mill roof fell in and injured a worker, who had to leave',miss:'The stripped mill held up. You got lucky'}},
+ {id:'borrow',kind:'quick',name:'Borrow grain from neighbours',now:{food:12},hint:'Neighbours keep count.',later:{in:5,food:-16,text:'The neighbours came to collect their grain, plus a third extra as interest'}},
+ {id:'shifts',kind:'quick',name:'Work double shifts',now:{food:4,fuel:5},hint:'Tired people break down.',later:{in:3,people:-1,morale:-8,text:'Exhausted from double shifts, a worker collapsed and the rest are grumbling'}},
+ {id:'cold',kind:'quick',name:'Let fires die at night',now:{fuel:5},hint:'Cold nights are hard on children.',later:{in:2,people:-1,morale:-5,text:'A child caught a fever in the cold nights; the family left to find a warmer place'}},
+ {id:'smoke',kind:'invest',once:1,name:'Build a smokehouse',now:{fuel:-5},hint:'Slow work, but it keeps meat for weeks.',later:{in:4,food:16,text:'The smokehouse is ready. Smoked fish and meat fill the store'}},
+ {id:'seal',kind:'invest',once:1,name:'Seal the houses',now:{food:-5},hint:'Workers must be fed while they work.',later:{in:2,flag:'sealed',text:'The houses are sealed against drafts. From now on you burn 1 less fuel each night'}},
+ {id:'truth',kind:'invest',name:'Tell people the hard truth',now:{morale:-8},hint:'Honesty stings first.',later:{in:3,morale:14,text:'People trust you more after hearing it straight, and they pull together'}},
+ {id:'scouts',kind:'invest',once:1,name:'Send scouts south',now:{people:-2},hint:'Two fewer people at home, for now.',later:{in:5,people:2,food:14,chance:.75,text:'The scouts returned with a sled full of supplies',missFx:{people:2},miss:'The scouts came back safe but empty-handed'}},
+ {id:'fish',kind:'safe',name:'Go ice fishing',now:{food:5},hint:'Small but honest.'},
+ {id:'branch',kind:'safe',name:'Gather fallen branches',now:{fuel:4},hint:'Small but honest.'},
+ {id:'trade',kind:'safe',name:'Trade fuel for food',now:{fuel:-6,food:9},hint:'A fair swap with a passing cart.'},
+ {id:'trade2',kind:'safe',name:'Trade food for fuel',now:{food:-6,fuel:8},hint:'A fair swap with the charcoal burner.'},
+ {id:'furn',kind:'safe',name:'Burn spare furniture',now:{fuel:6,morale:-4},hint:'No catch, just a sad evening.'},
+ {id:'feast',kind:'safe',name:'Hold a small feast',now:{food:-6,morale:14},hint:'Costs food, lifts spirits.'},
+ {id:'refugee',kind:'safe',name:'Take in a family',now:{people:3,morale:5},hint:'More hands, and more mouths every night.'},
+ {id:'snare',kind:'safe',name:'Set rabbit snares',now:{food:4,morale:2},hint:'Small but honest.'}
+];
+const EVENTS=[
+ {text:'A cold snap: tonight needs 2 extra fuel.',cold:2},
+ {text:'Rats got into the granary.',food:-5},
+ {text:'A kind traveller left some supplies.',food:4,fuel:2},
+ {text:'Two wanderers asked to stay, and you let them in.',people:2},
+ {text:'A mild night: 1 less fuel needed.',cold:-1},
+ {text:'A winter cough went round.',people:-1,morale:-4},
+ {text:'Someone played the fiddle all evening.',morale:6}
+];
+const $=id=>document.getElementById(id);
+let S,rng=Math.random,busy=false,quiet=false;
+const pick=a=>a[Math.floor(rng()*a.length)];
+function newGame(){
+ S={day:1,food:42,fuel:26,people:20,morale:60,sealed:false,pending:[],used:{},hand:[],note:'<p>Winter has closed the roads. You have <b>20 days</b> until the thaw. Pick a choice below to begin.</p>',log:[],hist:[],over:null};
+ deal();render();
+}
+function needFood(){return Math.ceil(S.people/4)}
+function needFuel(){return 3-(S.sealed?1:0)}
+function deal(){
+ const pool=CARDS.filter(c=>!(c.once&&S.used[c.id]));
+ const safe=pool.filter(c=>c.kind==='safe'),risky=pool.filter(c=>c.kind!=='safe');
+ const h=[pick(safe)];
+ while(h.length<3){const c=pick(rng()<.7&&risky.length?risky:pool);if(!h.includes(c))h.push(c)}
+ for(let i=h.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[h[i],h[j]]=[h[j],h[i]]}
+ S.hand=h;
+}
+function fx(o){const out=[];for(const k of ['food','fuel','people','morale'])if(o[k]){S[k]+=o[k];out.push(sign(o[k])+' '+NAMES[k])}clamp();return out}
+function clamp(){for(const k of ['food','fuel','people'])S[k]=Math.max(0,S[k]);S.morale=Math.max(0,Math.min(100,S.morale))}
+const sign=n=>(n>0?'+':'−')+Math.abs(n);
+function chips(o){return ['food','fuel','people','morale'].filter(k=>o[k]).map(k=>`<span class="chip c-${k}">${sign(o[k])} ${NAMES[k]}</span>`).join('')}
+function play(c){
+ if(S.over)return;
+ const d=S.day,lines=[];S.used[c.id]=1;
+ const got=fx(c.now);
+ lines.push(`<p>You chose <b>${c.name}</b>: ${got.join(', ')}.</p>`);
+ if(c.later)S.pending.push({due:d+c.later.in,card:c,from:d});
+ const rec={day:d,card:c,landed:null};S.hist.push(rec);
+ // delayed effects land
+ const due=S.pending.filter(p=>p.due===d);S.pending=S.pending.filter(p=>p.due!==d);
+ for(const p of due){
+  const L=p.card.later,r=S.hist.find(h=>h.day===p.from);
+  if(L.chance&&rng()>L.chance){const g=L.missFx?fx(L.missFx):[];lines.push(`<p class="lands pos"><b>From day ${p.from} (${p.card.name}):</b> ${L.miss}${g.length?' ('+g.join(', ')+')':''}.</p>`);r.landed={text:L.miss,fx:L.missFx||{}};continue}
+  if(L.flag)S[L.flag]=true;
+  const g=fx(L),pos=p.card.kind==='invest';
+  lines.push(`<p class="lands${pos?' pos':''}"><b>${pos?'Payoff':'Delayed cost'} from day ${p.from} (${p.card.name}):</b> ${L.text}${g.length?' ('+g.join(', ')+')':''}.</p>`);
+  r.landed={text:L.text,fx:L};
+ }
+ // random event
+ let cold=0;
+ if(d>1&&rng()<.4){const e=pick(EVENTS);cold=e.cold||0;const g=fx(e);lines.push(`<p class="ev">Also today: ${e.text}${g.length?' ('+g.join(', ')+')':''}</p>`)}
+ // nightly upkeep
+ const nf=needFood(),nu=Math.max(0,needFuel()+cold);
+ lines.push(`<p>Tonight ${S.people} people ate <b>${nf} food</b> (1 for every 4 people) and burned <b>${nu} fuel</b>.</p>`);
+ let ok=true;
+ if(S.food<nf){ok=false;S.food=0;S.people--;S.morale-=10;lines.push(`<p class="short">Not enough food: a hungry family left town (−1 people, −10 hope).</p>`)}else S.food-=nf;
+ if(S.fuel<nu){ok=false;S.fuel=0;S.people--;S.morale-=8;lines.push(`<p class="short">Not enough fuel: someone fell ill in the cold and was taken away (−1 people, −8 hope).</p>`)}else S.fuel-=nu;
+ if(ok){S.morale+=1}
+ if(S.morale<25&&S.people>0){S.people--;lines.push(`<p class="short">Hope is low, so one person slipped away in the night.</p>`)}
+ clamp();
+ S.note=lines.join('');S.log.unshift(`<p><b>Day ${d}.</b> ${lines.map(l=>l.replace(/<[^>]+>/g,'')).join(' ')}</p>`);
+ if(S.morale<=0)S.over='lose:Hope ran out. The town gave up and scattered before the thaw.';
+ else if(S.people<MIN_PEOPLE)S.over='lose:Too few people were left to keep the town going.';
+ else if(d>=DAYS)S.over='win';
+ else{S.day++;deal()}
+ render();
+}
+function verdict(){
+ const p=S.people;
+ if(p>=18&&S.morale>=50)return['Thriving','You came through winter with nearly everyone, in good spirits. You resisted the easy wins.'];
+ if(p>=15)return['Steady','A hard winter, well managed. A few choices cost you later.'];
+ if(p>=11)return['Scraped through','You made it, but delayed costs took a real toll.'];
+ return['Barely','The town survived, just. Look at the ledger to see which quick wins bit back.'];
+}
+function overHTML(){
+ const rows=S.hist.map(h=>{const c=h.card,L=h.landed;let later='<span class="ev">Nothing</span>';
+  if(c.later&&!L)later=`<span class="ev">Was due day ${h.day+c.later.in}, after the thaw</span>`;
+  else if(L){const f=chips(L.fx);later=`${L.text}. ${f}`}
+  return `<tr><td class="r">Day ${h.day}</td><td>${c.name}</td><td>${chips(c.now)}</td><td>${later}</td></tr>`}).join('');
+ const quick=S.hist.filter(h=>h.card.kind==='quick'&&h.landed&&h.landed.text!==h.card.later.miss).length;
+ const inv=S.hist.filter(h=>h.card.kind==='invest'&&h.landed).length;
+ let head;
+ if(S.over==='win'){const[v,t]=verdict();head=`<h2>You survived the winter: ${v}</h2><p>${t} You ended with <b>${S.people} people</b> and <b>${S.morale} hope</b>.</p>`}
+ else head=`<h2>The town fell on day ${S.day}</h2><p>${S.over.slice(5)}</p>`;
+ return `<div class="over">${head}<p>Quick wins that bit back: <b>${quick}</b>. Slow investments that paid off: <b>${inv}</b>.</p>
+ <h2 style="margin-top:14px">The ledger: every choice and what it led to</h2>
+ <table class="stack"><thead><tr><th>Day</th><th>Choice</th><th>Right away</th><th>What came later</th></tr></thead><tbody>${rows}</tbody></table>
+ <div class="btns" style="margin-top:14px"><button onclick="document.getElementById('newBtn').click()">Play again</button></div></div>`;
+}
+function street(){
+ const W=640,H=320,lit=Math.min(S.people,25),smoke=S.fuel>0,hope=S.morale;
+ let out=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Town street: ${S.people} people, fuel ${S.fuel}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a26"/><stop offset="1" stop-color="#2b4660"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/>`;
+ let st='';for(let i=0;i<40;i++){const x=(i*97)%W,y=(i*53)%140+6;st+=`<circle cx="${x}" cy="${y}" r="${i%3?1:1.6}" fill="#fff" opacity="${.3+(i%4)*.15}"/>`}out+=st;
+ out+=`<circle cx="540" cy="60" r="26" fill="#f3efe1" opacity="${.5+hope/200}"/>`;
+ out+=`<path d="M0 240 Q160 200 320 230 T640 220 V320 H0Z" fill="#41607a" opacity=".7"/>`;
+ const hs=[[30,150,110,'#7b5a45'],[150,130,120,'#5e6f7f'],[280,150,100,'#8a4f3d'],[390,125,120,'#6b6150'],[520,145,100,'#566b5a']];
+ let win=0;
+ hs.forEach(([x,top,w,col],hi)=>{
+  const b=262,rh=38;
+  out+=`<rect x="${x}" y="${top}" width="${w}" height="${b-top}" fill="${col}"/><rect x="${x}" y="${top}" width="${w*.15}" height="${b-top}" fill="#000" opacity=".18"/>`;
+  out+=`<path d="M${x-8} ${top} L${x+w/2} ${top-rh} L${x+w+8} ${top}Z" fill="#33414d"/><path d="M${x-8} ${top} L${x+w/2} ${top-rh} L${x+w+8} ${top} L${x+w+2} ${top-6} L${x+w/2} ${top-rh+8} L${x-2} ${top-6}Z" fill="${'#f4f8fb'}"/>`;
+  const cx=x+w*.72;out+=`<rect x="${cx}" y="${top-rh+6}" width="12" height="26" fill="#3a3a3a"/>`;
+  if(smoke)for(let k=0;k<3;k++)out+=`<circle cx="${cx+6+k*7}" cy="${top-rh-6-k*14}" r="${6+k*3}" fill="#cfd8df" opacity="${.45-k*.12}"/>`;
+  for(let r=0;r<2;r++)for(let c=0;c<2;c++){
+   const wx=x+w*.18+c*w*.38,wy=top+16+r*42,on=win<lit;win++;
+   if(on)out+=`<circle cx="${wx+12}" cy="${wy+12}" r="26" fill="url(#glow)"/>`;
+   out+=`<rect x="${wx}" y="${wy}" width="24" height="24" rx="2" fill="${on?'#ffcf6b':'#1c2833'}" stroke="#2a2a2a" stroke-width="2"/>`;
+  }
+  if(hi===2&&S.people>20)out+=`<text x="${x+w/2}" y="${b-8}" fill="#fff" font-size="14" text-anchor="middle" font-family="Nunito Sans">+${S.people-20} guests</text>`;
+ });
+ out+=`<path d="M0 262 Q320 250 640 262 V320 H0Z" fill="#f4f8fb"/><path d="M0 290 Q320 280 640 292" stroke="#d7e1e8" stroke-width="3" fill="none"/></svg>`;
+ return out;
+}
+function meter(k,label,val,max,sub,warn){
+ return `<div class="m"><div class="lab"><span class="c-${k}">${label}</span><span class="val">${val}</span></div><div class="bar"><i style="width:${Math.min(100,val/max*100)}%;background:var(--${k==='people'?'ppl':k==='morale'?'hope':k})"></i></div><div class="sub">${warn?'<b class="warn">'+sub+'</b>':sub}</div></div>`;
+}
+function render(){
+ if(quiet)return;
+ $('day').innerHTML=S.over?(S.over==='win'?'Winter is over':'The town fell')+` <small>${S.hist.length} days played</small>`:`Day ${S.day} of ${DAYS} <small>${DAYS-S.day} nights after tonight</small>`;
+ const nf=needFood(),nu=needFuel(),fd=Math.floor(S.food/nf),ud=Math.floor(S.fuel/nu);
+ $('meters').innerHTML=meter('food','Food',S.food,60,`Uses ${nf} a night, lasts about ${fd} night${fd===1?'':'s'}`,fd<3)+meter('fuel','Fuel',S.fuel,40,`Uses ${nu} a night${S.sealed?' (houses sealed)':''}, lasts about ${ud} night${ud===1?'':'s'}`,ud<3)+meter('people','People',S.people,25,`Each lit window is a person. Below ${MIN_PEOPLE} you lose`,S.people<12)+meter('morale','Hope',S.morale,100,S.morale<25?'Very low: people start slipping away':'At zero the town gives up',S.morale<35);
+ $('street').innerHTML=street();
+ $('later').innerHTML=S.pending.length?`<b>Coming later</b> (you don't know when or what):<ul>${S.pending.map(p=>`<li>${HG} ${p.card.name}, from day ${p.from}</li>`).join('')}</ul>`:'<b>Coming later:</b> nothing pending.';
+ $('cards').innerHTML=S.over?'':S.hand.map((c,i)=>`<button class="card" data-i="${i}" ${busy?'disabled':''}><span class="t">${c.name}</span><span class="now">${chips(c.now)}</span><span class="hint">${c.hint}</span>${c.later?`<span class="fol">${HG} Something follows later</span>`:''}</button>`).join('');
+ $('note').innerHTML=`<h2>${S.hist.length?'What happened on day '+S.hist[S.hist.length-1].day:'Before the first day'}</h2>${S.note}`;
+ $('over').innerHTML=S.over?overHTML():'';
+ $('log').innerHTML=S.log.join('')||'<p>No days played yet.</p>';
+ $('demoBtn').disabled=!!S.over||busy;
+}
+function demoPick(){
+ const nf=needFood(),nu=needFuel(),fd=S.food/nf,ud=S.fuel/nu;
+ const want=S.morale<35?'morale':fd<=ud?'food':'fuel';
+ const score=c=>{let s=(c.now[want]||0)*2+(c.now.food||0)/nf+(c.now.fuel||0)/nu+(c.now.morale||0)/6;if(c.kind==='quick')s-=(fd<2||ud<2?4:14);if(c.kind==='invest'&&S.day+c.later.in<=DAYS)s+=3;if(c.id==='refugee'&&fd<4)s-=6;return s};
+ const best=[...S.hand].sort((a,b)=>score(b)-score(a))[0];
+ const label={food:`food lasts about ${Math.floor(fd)} nights`,fuel:`fuel lasts about ${Math.floor(ud)} nights`,morale:`hope is getting low (${S.morale})`}[want];
+ const tot=c=>Object.values(c.now).reduce((a,b)=>a+b,0),skipped=best.kind==='quick'?null:S.hand.find(c=>c.kind==='quick'&&tot(c)>tot(best));
+ const nm={food:'food',fuel:'fuel',morale:'hope'}[want];let why=`<b>Demo:</b> ${label}, so that is the weakest spot. `+((best.now[want]||0)>0?`It picks <b>${best.name}</b>`:`Nothing on the table adds ${nm}, so it picks the next most useful choice, <b>${best.name}</b>`);
+ why+=best.kind==='invest'?`, paying a little now for a bigger payoff before the thaw.`:best.kind==='quick'?`. It is a quick win with a catch, but nothing else on the table helps enough.`:`: a small, safe gain with no hidden catch.`;
+ if(skipped)why+=` It skips <b>${skipped.name}</b>: the gain looks bigger, but the hint warns of a cost later.`;
+ return{best,why};
+}
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b||busy)return;$('demoNote').hidden=true;play(S.hand[+b.dataset.i])});
+$('newBtn').addEventListener('click',()=>{busy=false;$('demoNote').hidden=true;newGame();window.scrollTo({top:0,behavior:'smooth'})});
+$('demoBtn').addEventListener('click',()=>{
+ if(busy||S.over)return;const{best,why}=demoPick();busy=true;render();
+ $('demoNote').innerHTML=why;$('demoNote').hidden=false;
+ const i=S.hand.indexOf(best);document.querySelector(`.card[data-i="${i}"]`).classList.add('pick');
+ setTimeout(()=>{busy=false;play(best);$('demoNote').innerHTML=why+' The result is in the note below.'},2200);
+});
+window.__ration={newGame,play:i=>play(S.hand[i]),state:()=>S,demoPick,setRng:f=>rng=f,quiet:q=>quiet=q,CARDS};
+newGame();
+}
+</script>
+</body>
+</html>
