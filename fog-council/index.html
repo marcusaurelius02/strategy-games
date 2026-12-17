@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fog Council</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* VOICE: hushed, tactical, a little candle-lit; few words, crisp rules.
+   IDEA: a council war-table seen through drifting fog, pieces as lacquered seals.
+   PICTURE: the 5x5 table itself, large, with fog drifting across it.
+   COLOUR and TYPE: fog grey ground, slate seals for the Council, vermilion for you, Marcellus + Source Sans 3.
+   LAYOUT: board first and largest, a slim side ledger of status, challenges and rules; stacks below 860px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e2e7eb,#11161b);--ink:light-dark(#18202a,#e4e9ee);--mute:light-dark(#56636f,#93a1ad);
+--table:light-dark(#aeb9c2,#1b242c);--cell:light-dark(#cfd7dd,#24303a);--cell2:light-dark(#c6cfd6,#202a33);
+--line:light-dark(#9aa7b1,#33414d);--me:light-dark(#b83a26,#d4553d);--meHi:light-dark(#e0634c,#ee7860);
+--foe:light-dark(#3b4754,#5a6875);--foeHi:light-dark(#5d6b79,#7b8995);--hint:light-dark(#1d6f8a,#5ab4d1);
+--card:light-dark(#edf1f4,#182027)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;margin:0;line-height:1.05}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:20px;margin-bottom:8px}
+.band{padding:clamp(18px,3vw,36px) max(4vw,14px);max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:16px}
+header p{margin:0;color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{max-width:600px;width:100%;margin:0 auto}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-weight:600}
+.status .turn{display:flex;align-items:center;gap:8px}.dot{width:12px;height:12px;border-radius:50%;background:var(--me)}.dot.a{background:var(--foe)}
+.tableau{position:relative;background:var(--table);padding:clamp(8px,2vw,16px);border-radius:14px;box-shadow:0 18px 40px -22px #0008,inset 0 1px 0 #fff3}
+.board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,.8vw,6px);z-index:1}
+.sq{aspect-ratio:1;border:0;border-radius:8px;background:var(--cell);padding:0;position:relative;cursor:pointer;display:grid;place-items:center;font:inherit;color:inherit}
+.sq:nth-child(odd){background:var(--cell2)}
+.sq.home{box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--me) 25%,transparent)}
+.sq:focus-visible{outline:3px solid var(--hint);outline-offset:1px}
+.sq.last::after{content:"";position:absolute;inset:3px;border:2px dashed var(--mute);border-radius:7px;opacity:.6}
+.sq.mv::before{content:"";width:22%;height:22%;border-radius:50%;background:var(--hint);opacity:.75}
+.sq.atk{box-shadow:inset 0 0 0 3px var(--hint)}
+.fog{position:absolute;inset:0;border-radius:14px;pointer-events:none;z-index:2;overflow:hidden;opacity:.55}
+.fog i{position:absolute;width:70%;height:45%;border-radius:50%;background:radial-gradient(closest-side,light-dark(#ffffffaa,#9fb2c233),transparent);filter:blur(6px);animation:drift 26s linear infinite}
+.fog i:nth-child(2){top:45%;animation-duration:34s;animation-delay:-12s}.fog i:nth-child(3){top:20%;animation-duration:41s;animation-delay:-25s;width:55%}
+@keyframes drift{from{transform:translateX(-80%)}to{transform:translateX(160%)}}
+@media(prefers-reduced-motion:reduce){.fog i{animation:none;left:20%}}
+.tok{width:82%;height:82%;border-radius:50%;display:grid;place-items:center;position:relative;color:#fff;
+ background:radial-gradient(circle at 35% 30%,var(--meHi),var(--me) 60%);box-shadow:0 4px 0 color-mix(in srgb,var(--me) 60%,#000),0 8px 12px -6px #0009,inset 0 2px 0 #ffffff40}
+.tok.a{background:radial-gradient(circle at 35% 30%,var(--foeHi),var(--foe) 62%);box-shadow:0 4px 0 color-mix(in srgb,var(--foe) 60%,#000),0 8px 12px -6px #0009,inset 0 2px 0 #ffffff30}
+.tok svg{width:46%;height:46%}.tok b{position:absolute;bottom:9%;font-size:clamp(9px,1.6vw,12px);font-weight:700;letter-spacing:.02em;opacity:.92}
+.tok.rev{outline:2px solid #fff8;outline-offset:-5px}
+.tok.sel{transform:translateY(-4px);box-shadow:0 0 0 3px var(--hint),0 10px 14px -6px #0009}
+.tok .mk{position:absolute;inset:14%;border:2px dashed #fffa;border-radius:50%;display:grid;place-items:center;font:700 clamp(14px,3vw,22px) Marcellus,serif}
+.tok.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.tok.pop{animation:none}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button.b{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Source Sans 3",sans-serif;cursor:pointer}
+button.b.pri{background:var(--me);border-color:var(--me);color:#fff}button.b:focus-visible{outline:3px solid var(--hint);outline-offset:2px}
+.clash{margin-top:12px;min-height:58px;background:var(--card);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.clash .mini{width:38px;height:38px;flex:none}.clash .mini .tok{width:100%;height:100%}.clash p{margin:0}
+aside{display:grid;gap:16px}
+.card{background:var(--card);border-radius:12px;padding:16px 18px}
+.trays{display:grid;gap:8px}.tray{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:30px}.tray span{color:var(--mute);font-size:14px;width:92px}
+.tray .t{width:28px;height:28px}.tray .t .tok{width:100%;height:100%}.tray .t .tok b{display:none}
+ol.log{margin:0;padding-left:20px;max-height:180px;overflow:auto;font-size:15px}ol.log li{margin-bottom:4px}
+.rules p,.rules ul{margin:0 0 8px}.rules ul{padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}th{font-weight:600;color:var(--mute)}
+.over{position:absolute;inset:0;z-index:5;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 25%,transparent);border-radius:14px;text-align:center;padding:16px}
+.over.on{display:grid}.over h2{font-size:clamp(28px,5vw,40px)}
+small{color:var(--mute);font-size:13px}
+[hidden]{display:none!important}
+.over>div{background:var(--card);padding:20px 26px;border-radius:14px;box-shadow:0 18px 40px -18px #0009}
+.mini .tok b{display:none}
+</style>
+</head>
+<body>
+<div class="band">
+<header><h1>Fog Council</h1><p>Six sealed pieces each. Find their Leader before they find yours.</p></header>
+<div class="wrap">
+<section class="stage">
+ <div class="status"><div class="turn"><span class="dot" id="dot"></span><span id="msg">Arrange your council</span></div><span id="round"></span></div>
+ <div class="tableau">
+  <div class="board" id="board" role="grid" aria-label="Game board"></div>
+  <div class="fog" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="over" id="over"><div><h2 id="overT"></h2><p id="overP"></p><button class="b pri" id="again">Play again</button></div></div>
+ </div>
+ <div class="bar" id="setupBar"><button class="b" id="shuffle">Shuffle my setup</button><button class="b pri" id="begin">Begin</button></div>
+ <div class="bar" id="playBar" hidden><button class="b" id="newg">New game</button></div>
+ <div class="clash" id="clash"><p><small>Setup: tap one of your pieces, then another square in your two home rows to move or swap it.</small></p></div>
+</section>
+<aside>
+ <div class="card trays"><h2>Fallen</h2>
+  <div class="tray"><span>Yours</span><div id="deadP" style="display:contents"></div></div>
+  <div class="tray"><span>The Council's</span><div id="deadA" style="display:contents"></div></div>
+ </div>
+ <div class="card"><h2>Chronicle</h2><ol class="log" id="log"></ol></div>
+ <div class="card rules"><h2>How to play</h2>
+  <p><strong>Goal.</strong> Capture the enemy Leader. You see your own pieces; theirs stay face-down until they fight.</p>
+  <ul>
+   <li>On your turn move one piece one square up, down, left or right.</li>
+   <li><strong>Scouts</strong> may move one or two squares in a straight line, but not through pieces. A two-square move gives a Scout away.</li>
+   <li>Moving onto an enemy piece starts a challenge. Both pieces are revealed for the rest of the game.</li>
+  </ul>
+  <table><tr><th>Piece</th><th>Count</th><th>Beats</th></tr>
+   <tr><td>Guard</td><td>2</td><td>Scout, Spy, Leader</td></tr>
+   <tr><td>Scout</td><td>2</td><td>Spy, Leader</td></tr>
+   <tr><td>Spy</td><td>1</td><td>Leader, only when the Spy attacks</td></tr>
+   <tr><td>Leader</td><td>1</td><td>nothing</td></tr></table>
+  <p style="margin-top:8px">Same type meets same type: both fall. A Leader attacked by a Spy falls; a Leader that walks into a Spy also falls.</p>
+  <p><strong>Other endings.</strong> A side with no legal move loses. After 30 rounds the council adjourns: more pieces standing wins, equal is a draw.</p>
+  <p><strong>Guesses.</strong> With nothing selected, tap a hidden enemy piece (or right-click it) to cycle a note: L, G, S, Y, blank.</p>
+  <p><small>The Council reads your movement and may bluff with its own.</small></p>
+ </div>
+</aside>
+</div>
+</div>
+<script>
+{
+const T={L:{n:'Leader',r:0},G:{n:'Guard',r:3},S:{n:'Scout',r:2},Y:{n:'Spy',r:1}};
+const SET=['L','G','G','S','S','Y'],TY=['L','G','S','Y'],MARKS=['','L','G','S','Y'];
+const V={L:0,G:3,S:2,Y:2.5},WIN=1000,CAP=30;
+const D=[[1,0],[-1,0],[0,1],[0,-1]];
+const ICON={L:'<path d="M4 18h16l-1.5-10-4.5 4.5L12 5l-2 7.5L5.5 8z" fill="currentColor"/>',
+G:'<path d="M12 3l7 3v5c0 5-3.4 8.2-7 10-3.6-1.8-7-5-7-10V6z" fill="currentColor"/>',
+S:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
+Y:'<path d="M12 2l2.2 9h-4.4z M7.5 11h9v2.2h-9z M10.9 13h2.2v8h-2.2z" fill="currentColor"/>',
+X:'<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 14c3-3 6 3 9 0s6 3 9 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>'};
+const $=id=>document.getElementById(id);
+let S;
+const rnd=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function mk(side,type,r,c,id){return{id,side,type,r,c,alive:true,revealed:false,moves:0,fwd:0,atk:0,moved2:false,startBack:false,prev:null,mark:''}}
+function setupPlayer(){const sq=rnd([...Array(10).keys()]);return rnd(SET.slice()).map((t,i)=>mk('p',t,3+(sq[i]/5|0),sq[i]%5,'p'+i))}
+function setupAI(){const back=rnd([0,1,2,3,4]),lc=back[0];const cells=[];for(let r=0;r<2;r++)for(let c=0;c<5;c++)if(!(r===0&&c===lc))cells.push([r,c]);
+ cells.sort((a,b)=>Math.abs(a[1]-lc)+a[0]-(Math.abs(b[1]-lc)+b[0])+Math.random()*2.4-1.2);
+ const ps=[mk('a','L',0,lc,'a0')];['G','G','S','S','Y'].forEach((t,i)=>ps.push(mk('a',t,cells[i][0],cells[i][1],'a'+(i+1))));return ps}
+function newGame(){S={pieces:[...setupPlayer(),...setupAI()],turn:'p',phase:'setup',round:1,sel:null,log:[],last:null,clash:null,bluffed:false};
+ $('over').classList.remove('on');$('setupBar').hidden=false;$('playBar').hidden=true;
+ $('clash').innerHTML='<p><small>Setup: tap one of your pieces, then another square in your two home rows to move or swap it.</small></p>';render()}
+const at=(r,c)=>S.pieces.find(p=>p.alive&&p.r===r&&p.c===c);
+const alive=s=>S.pieces.filter(p=>p.alive&&p.side===s);
+function movesOf(p){const out=[];for(const[dr,dc]of D){for(let k=1;k<=(p.type==='S'?2:1);k++){const r=p.r+dr*k,c=p.c+dc*k;if(r<0||r>4||c<0||c>4)break;const q=at(r,c);if(q){if(q.side!==p.side)out.push({p,r,c,k,tgt:q});break}out.push({p,r,c,k})}}return out}
+function resolve(a,d){if(a===d)return a==='L'?'att':'both';if(a==='Y'&&d==='L')return'att';return T[a].r>T[d].r?'att':'def'}
+const who=s=>s==='p'?'Your':"The Council's";
+function doMove(m){const p=m.p,fr=[p.r,p.c],toR=m.r,toC=m.c;
+ if(p.side==='p'){p.moves++;if(toR<p.r)p.fwd++;if(m.k===2)p.moved2=true;if(m.tgt&&!m.tgt.revealed)p.atk++}
+ p.prev=fr.join(',');
+ if(m.tgt){const q=m.tgt;p.revealed=q.revealed=true;const o=resolve(p.type,q.type);let res;
+  if(o==='att'){q.alive=false;p.r=toR;p.c=toC;res=`${T[p.type].n} wins`}
+  else if(o==='def'){p.alive=false;res=`${T[q.type].n} holds`}else{p.alive=q.alive=false;res='both fall'}
+  S.clash={a:p,d:q,res};addLog(`${who(p.side)} ${T[p.type].n} challenged ${p.side==='p'?"the Council's":'your'} ${T[q.type].n}: ${res}.`)}
+ else{p.r=toR;p.c=toC;if(p.side==='a'&&m.k===2&&!p.revealed)addLog('A Council piece dashed two squares.')}
+ S.last={from:fr,to:[toR,toC]};S.sel=null;
+ const lp=alive('p').some(x=>x.type==='L'),la=alive('a').some(x=>x.type==='L');
+ if(!lp||!la)return end(!la&&lp?'p':!lp&&la?'a':'d',!la?'Their Leader has fallen.':'Your Leader has fallen.');
+ S.turn=S.turn==='p'?'a':'p';if(S.turn==='p')S.round++;
+ if(S.round>CAP){const a=alive('p').length,b=alive('a').length;return end(a>b?'p':b>a?'a':'d',`The council adjourns after ${CAP} rounds: ${a} of your pieces stand against ${b}.`)}
+ if(!alive(S.turn).some(x=>movesOf(x).length))return end(S.turn==='p'?'a':'p',`${S.turn==='p'?'You have':'The Council has'} no legal move.`);
+ render();if(S.turn==='a')setTimeout(aiTurn,650)}
+function end(w,why){S.phase='over';S.winner=w;render();$('overT').textContent=w==='p'?'You win':w==='a'?'The Council wins':'A draw';$('overP').textContent=why+' All seals are now broken.';$('over').classList.add('on');addLog(why)}
+function addLog(t){S.log.unshift(`R${Math.min(S.round,CAP)} · ${t}`);S.log=S.log.slice(0,40)}
+
+/* ---------- The Council's reasoning: only public information about your pieces ---------- */
+function like(p,t){if(p.moved2&&t!=='S')return 0;
+ if(t==='L')return Math.pow(.55,p.fwd)*Math.pow(.3,p.atk)*(p.r0===4?1.5:.8);
+ if(t==='G')return Math.pow(1.25,p.fwd)*Math.pow(1.6,p.atk);
+ if(t==='S')return Math.pow(1.1,p.fwd)*Math.pow(1.15,p.atk)*(p.moved2?3:Math.pow(.9,p.moves));
+ return Math.pow(1.05,p.fwd)*Math.pow(1.1,p.atk)}
+function posterior(){const mine=S.pieces.filter(p=>p.side==='p'),pool={L:1,G:2,S:2,Y:1},post={};
+ for(const p of mine)if(!p.alive||p.revealed){pool[p.type]--;if(p.alive)post[p.id]={L:0,G:0,S:0,Y:0,[p.type]:1}}
+ const unk=mine.filter(p=>p.alive&&!p.revealed),acc=unk.map(()=>({L:0,G:0,S:0,Y:0}));let tot=0;
+ (function rec(i,w,asg){if(!w)return;if(i===unk.length){tot+=w;asg.forEach((t,j)=>acc[j][t]+=w);return}
+  for(const t of TY)if(pool[t]>0){pool[t]--;asg.push(t);rec(i+1,w*like(unk[i],t),asg);asg.pop();pool[t]++}})(0,1,[]);
+ unk.forEach((p,j)=>{post[p.id]={};for(const t of TY)post[p.id][t]=tot?acc[j][t]/tot:.25});return post}
+function gain(a,d,win){const o=resolve(a,d);if(o==='att')return d==='L'?win:V[d];if(o==='def')return a==='L'?-win:-V[a];return V[d]-V[a]}
+function EG(x,q,pr,win){let s=0;for(const t of TY)s+=pr[q.id][t]*gain(x.type,t,win);return s}
+function threat(x,pr){let worst=0;for(const q of alive('p')){const dr=Math.abs(q.r-x.r),dc=Math.abs(q.c-x.c);let reach=0;
+  if(dr+dc===1)reach=1;else if((dr===2&&dc===0)||(dc===2&&dr===0)){if(!at((q.r+x.r)/2,(q.c+x.c)/2))reach=pr[q.id].S}
+  if(!reach)continue;let e=0;for(const t of TY)e+=pr[q.id][t]*gain(t,x.type,WIN);worst=Math.max(worst,reach*Math.max(0,e)*(x.revealed?1:.55))}return worst}
+const risk=pr=>alive('a').reduce((s,x)=>s+threat(x,pr),0);
+function pull(x,pr){let best=0;for(const q of alive('p')){const d=Math.abs(q.r-x.r)+Math.abs(q.c-x.c);
+  const v=x.type==='L'?-1/(d+.5):EG(x,q,pr,8);if(x.type==='L')best=Math.min(best,v);else best=Math.max(best,v/(d+1))}return best}
+function score(m,pr,base){const x=m.p,o={r:x.r,c:x.c};let s=0;
+ if(m.tgt){const q=m.tgt;let pW=0;for(const t of TY){const r=resolve(x.type,t);if(r==='att')pW+=pr[q.id][t]}
+  s+=EG(x,q,pr,WIN);if(!x.revealed)s-=.3;q.alive=false;x.r=m.r;x.c=m.c;const wasRev=x.revealed;x.revealed=true;const rWin=risk(pr);x.alive=false;const rLose=risk(pr);
+  x.alive=true;x.revealed=wasRev;q.alive=true;s+=.8*(base-(pW*rWin+(1-pW)*rLose))}
+ else{const before=pull(x,pr);x.r=m.r;x.c=m.c;const after=pull(x,pr);s+=.8*(base-risk(pr));s+=(x.type==='L'?.35:.6)*(after-before);
+  if(x.type==='S'&&m.k===2&&!x.revealed)s-=.7;
+  if(x.type==='L'&&!S.bluffed&&S.round<8&&m.r>o.r&&threat(x,pr)<.01)s+=.45;
+  if(x.type==='L'&&m.r>1)s-=.4;
+  if(x.type==='G'&&alive('a').some(y=>y.type==='L'&&Math.abs(y.r-m.r)+Math.abs(y.c-m.c)===1))s+=.15}
+ x.r=o.r;x.c=o.c;if(x.prev===m.r+','+m.c)s-=.35;return s+Math.random()*.3}
+function aiTurn(){if(S.phase!=='play'||S.turn!=='a')return;const pr=posterior(),base=risk(pr);
+ const ms=alive('a').flatMap(movesOf).map(m=>({m,s:score(m,pr,base)})).sort((a,b)=>b.s-a.s);
+ const pick=ms[0].m;if(pick.p.type==='L'&&pick.r>pick.p.r)S.bluffed=true;doMove(pick)}
+
+/* ---------- Rendering and input ---------- */
+function tokHTML(p,show,extra=''){const face=show||p.side==='p'||p.revealed;
+ return `<div class="tok ${p.side==='a'?'a':''} ${p.revealed?'rev':''} ${extra}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[face?p.type:'X']}</svg>${face?`<b>${T[p.type].n}</b>`:''}${!face&&p.mark?`<span class="mk">${p.mark}</span>`:''}</div>`}
+function render(){const over=S.phase==='over',sel=S.sel&&S.pieces.find(p=>p.id===S.sel);
+ const opts=sel&&S.phase==='play'?movesOf(sel):[];let h='';
+ for(let r=0;r<5;r++)for(let c=0;c<5;c++){const p=at(r,c),o=opts.find(m=>m.r===r&&m.c===c);
+  let cls='sq'+(r>=3&&S.phase==='setup'?' home':'')+(S.last&&((S.last.from[0]===r&&S.last.from[1]===c)||(S.last.to[0]===r&&S.last.to[1]===c))?' last':'')+(o?(o.tgt?' atk':' mv'):'');
+  if(S.phase==='setup'&&sel&&r>=3&&!(p&&p.id===sel))cls+=' mv';
+  const lab=p?(p.side==='p'?'Your '+T[p.type].n:(p.revealed||over?'Council '+T[p.type].n:'Hidden Council piece'+(p.mark?', noted '+p.mark:''))):'Empty';
+  const fresh=S.last&&p&&S.last.to[0]===r&&S.last.to[1]===c?'pop':'';
+  h+=`<button class="${cls}" data-r="${r}" data-c="${c}" aria-label="${lab}, row ${r+1} column ${c+1}">${p?tokHTML(p,over,(p.id===S.sel?'sel ':'')+fresh):''}</button>`}
+ $('board').innerHTML=h;
+ $('dot').className='dot'+(S.turn==='a'?' a':'');
+ $('msg').textContent=S.phase==='setup'?'Arrange your council':over?'Game over':S.turn==='p'?(sel?`Move your ${T[sel.type].n}`:'Your move'):'The Council is thinking…';
+ $('round').textContent=S.phase==='setup'?'':`Round ${Math.min(S.round,CAP)} of ${CAP}`;
+ const dead=s=>S.pieces.filter(p=>!p.alive&&p.side===s).map(p=>`<div class="t" title="${T[p.type].n}">${tokHTML(p,true)}</div>`).join('');
+ $('deadP').innerHTML=dead('p');$('deadA').innerHTML=dead('a');
+ $('log').innerHTML=S.log.map(t=>`<li>${t}</li>`).join('')||'<li><small>Nothing yet. The fog is thick.</small></li>';
+ if(S.clash){const k=S.clash;$('clash').innerHTML=`<div class="mini">${tokHTML(k.a,true)}</div><p><strong>${who(k.a.side)} ${T[k.a.type].n}</strong> challenged <strong>${k.d.side==='p'?'your':"the Council's"} ${T[k.d.type].n}</strong>: ${k.res}.</p><div class="mini">${tokHTML(k.d,true)}</div>`}}
+function click(r,c,alt){if(S.phase==='over')return;const p=at(r,c);
+ if(S.phase==='setup'){if(alt)return;const sel=S.sel&&S.pieces.find(x=>x.id===S.sel);
+  if(p&&p.side==='p'&&!sel){S.sel=p.id}else if(sel&&r>=3){if(p&&p!==sel){p.r=sel.r;p.c=sel.c}sel.r=r;sel.c=c;S.sel=null}else S.sel=null;return render()}
+ if(S.turn!=='p')return;const sel=S.sel&&S.pieces.find(x=>x.id===S.sel);
+ if(p&&p.side==='a'&&!p.revealed&&(alt||!sel)){p.mark=MARKS[(MARKS.indexOf(p.mark)+1)%MARKS.length];return render()}
+ if(sel){const m=movesOf(sel).find(m=>m.r===r&&m.c===c);if(m)return doMove(m)}
+ S.sel=p&&p.side==='p'&&p.id!==S.sel?p.id:null;render()}
+$('board').addEventListener('click',e=>{const b=e.target.closest('.sq');if(b)click(+b.dataset.r,+b.dataset.c,false)});
+$('board').addEventListener('contextmenu',e=>{const b=e.target.closest('.sq');if(b){e.preventDefault();click(+b.dataset.r,+b.dataset.c,true)}});
+$('shuffle').onclick=()=>{const keep=S.pieces.filter(p=>p.side==='a');S.pieces=[...setupPlayer(),...keep];S.sel=null;render()};
+$('begin').onclick=()=>{S.phase='play';S.sel=null;S.pieces.forEach(p=>p.r0=p.r);$('setupBar').hidden=true;$('playBar').hidden=false;
+ $('clash').innerHTML='<p><small>No challenges yet. Moving onto a hidden piece reveals both.</small></p>';addLog('The council convenes. You move first.');render()};
+$('newg').onclick=newGame;$('again').onclick=newGame;
+window.FC={get S(){return S},movesOf,doMove,alive,posterior};
+newGame();
+}
+</script>
+</body>
+</html>
