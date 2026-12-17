@@ -1,0 +1,576 @@
+<title>Mate in Two</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a quiet evening game, calm and tactile
+   IDEA a tournament walnut board under a lamp in a dark study
+   PICTURE the 3D board itself, filling the screen
+   COLOUR walnut night ground, ivory ink, brass accent, green/red for right/wrong
+   TYPE DM Serif Display + Inter
+   LAYOUT laptop: board left, slim brass-edged panel right; phone: title bar, board, panel below */
+:root{color-scheme:dark;--bg:#16110d;--panel:#211913;--edge:#3b2c20;--ink:#f3ead8;--mute:#b9a98f;--brass:#d6aa55;--good:#79d48a;--bad:#ef6b5f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 35% 30%,#2c2118 0%,var(--bg) 70%);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr)}
+.stage{position:relative;min-height:0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.banner{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;background:rgba(22,17,13,.82);border:1px solid var(--edge);white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.banner.good{color:var(--good);border-color:rgba(121,212,138,.5)}
+.banner.bad{color:var(--bad);border-color:rgba(239,107,95,.5)}
+.side{background:var(--panel);border-left:1px solid var(--edge);padding:24px 22px;padding-right:max(22px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+h1{font:400 38px/1.05 "DM Serif Display",Georgia,serif;letter-spacing:-.01em;margin:0}
+h1 span{color:var(--brass)}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 6px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));background:#140f0b;border:1px solid var(--edge);border-radius:12px;padding:3px;gap:3px}
+.seg button{font:500 14px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;padding:10px 6px;cursor:pointer;min-height:42px;display:flex;align-items:center;justify-content:center;gap:7px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--edge);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(214,170,85,.45)}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid #888}
+.dot.w{background:#f1e6d0}.dot.b{background:#2b221b}
+.status{background:#140f0b;border:1px solid var(--edge);border-radius:14px;padding:16px}
+.status .who{font:400 24px/1.15 "DM Serif Display",Georgia,serif;margin:0 0 4px}
+.status p{margin:0;color:var(--mute)}
+.status .msg{margin-top:10px;color:var(--ink);min-height:44px}
+.status .msg.good{color:var(--good)}.status .msg.bad{color:var(--bad)}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
+.meta b{color:var(--ink);font-weight:600}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font:600 14px Inter,sans-serif;border-radius:11px;min-height:44px;padding:10px 12px;cursor:pointer;border:1px solid var(--edge);background:#2a2018;color:var(--ink)}
+.btn:hover{border-color:var(--brass)}
+.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.btn.primary{grid-column:1/-1;background:var(--brass);color:#1b130c;border-color:var(--brass)}
+.btn.primary:hover{background:#e4bb69}
+.btn:disabled{opacity:.45;cursor:default}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dots i{width:12px;height:12px;border-radius:3px;background:#2e241b;border:1px solid var(--edge);cursor:pointer}
+.dots i.done{background:var(--good);border-color:var(--good)}
+.dots i.cur{outline:2px solid var(--brass);outline-offset:1px}
+.foot{font-size:13px;color:var(--mute);margin-top:auto}
+.promo{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,6,.55)}
+.promo div{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px;display:grid;gap:10px;text-align:center}
+.promo .row{display:grid;grid-template-columns:repeat(4,64px);gap:8px}
+.promo button{height:64px;font-size:40px;line-height:1;border-radius:12px;border:1px solid var(--edge);background:#2a2018;color:var(--ink);cursor:pointer}
+.promo button:hover{border-color:var(--brass)}
+@media(max-width:860px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto clamp(330px,108vw,62vh) auto;height:auto;min-height:100%}
+html,body{height:auto}
+.side{display:contents}
+.top{padding:16px max(16px,env(safe-area-inset-left,0px)) 10px;order:-1}
+.stage{order:0;min-height:330px}
+.ctrls{padding:14px max(16px,env(safe-area-inset-left,0px)) 28px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:32px}
+.banner{font-size:14px;top:10px}
+}
+@media(min-width:861px){.top,.ctrls{display:flex;flex-direction:column;gap:18px}}
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="loading" id="loading">Setting up the board…</div>
+    <div class="banner" id="banner" style="opacity:0"></div>
+    <div class="promo" id="promo" hidden><div><b>Promote to</b><div class="row" id="promoRow"></div></div></div>
+  </div>
+  <aside class="side">
+    <div class="top">
+      <div><h1>Mate in <span>Two</span></h1><p class="sub">Your move, their best defence, your mate. Drag to turn the board.</p></div>
+    </div>
+    <div class="ctrls">
+      <div><p class="lbl">I play as</p>
+        <div class="seg" id="sidePick"><button id="side-w" data-v="w"><i class="dot w"></i>White</button><button id="side-b" data-v="b"><i class="dot b"></i>Black</button></div></div>
+      <div><p class="lbl">Level</p>
+        <div class="seg" id="levelPick"><button id="lv-basic" data-v="basic">Basic</button><button id="lv-hard" data-v="hard">Hard</button><button id="lv-vhard" data-v="vhard">Very hard</button></div></div>
+      <div class="status">
+        <p class="who" id="who">White to move</p>
+        <p id="task">Move 1 of 2: find the move that forces mate.</p>
+        <p class="msg" id="msg">Tap a piece, then tap where it should go.</p>
+      </div>
+      <div class="btns">
+        <button class="btn" id="hintBtn">Hint</button>
+        <button class="btn" id="solBtn">Show solution</button>
+        <button class="btn" id="retryBtn">Reset position</button>
+        <button class="btn" id="viewBtn">Reset view</button>
+        <button class="btn primary" id="nextBtn">Next puzzle</button>
+      </div>
+      <div>
+        <div class="meta"><span>Puzzle <b id="num">1</b> of <b id="tot">30</b></span><span>Solved <b id="solved">0</b></span></div>
+        <div class="dots" id="dots" style="margin-top:8px"></div>
+      </div>
+      <p class="foot">Every position here was checked by computer: it is legal, has no mate in one, and every defence to the key move allows mate next move. Any other first move that also forces mate in two is accepted. The positions are computer-generated, not taken from real games.</p>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+{
+const PUZZLES = /*PUZZLES*/null;
+const $ = id => document.getElementById(id);
+const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const COLOR = { w: 'White', b: 'Black' };
+
+// ---------- state ----------
+let store = {};
+try { store = JSON.parse(localStorage.getItem('mate2') || '{}') || {}; } catch (e) { store = {}; }
+const save = () => { try { localStorage.setItem('mate2', JSON.stringify(store)); } catch (e) {} };
+store.solved = store.solved || {};
+const hot = window.claude && window.claude.hot;
+const boot = d => start(Object.assign({ side: store.side || 'w', level: store.level || 'basic', idx: store.idx || {} }, d || {}));
+let S;
+function start(init) {
+  S = { side: init.side, level: init.level, idx: init.idx || {}, game: null, puzzle: null, sel: null, busy: false, done: false, hint: 0, tries: 0 };
+  if (hot && hot.snapshot) hot.snapshot(() => ({ side: S.side, level: S.level, idx: S.idx }));
+  init3D();
+  bindUI();
+  loadPuzzle();
+}
+
+// ---------- 3D ----------
+let renderer, scene, camera, controls, boardMat, pieceGroup, hlGroup, ray = new THREE.Raycaster(), tweens = [];
+const MAT = {};
+const pos = sq => new THREE.Vector3(sq.charCodeAt(0) - 97 - 3.5, 0, 3.5 - (+sq[1] - 1));
+const sqAt = p => { const f = Math.floor(p.x + 4), r = Math.floor(4 - p.z); return f >= 0 && f < 8 && r >= 0 && r < 8 ? 'abcdefgh'[f] + (r + 1) : null; };
+
+function woodCanvas(w, h, base, line, n, seed) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, w, h);
+  let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) {
+    x.strokeStyle = line; x.globalAlpha = .04 + r() * .1; x.lineWidth = .6 + r() * 2.2;
+    const y0 = r() * h, a = 2 + r() * 6, k = .004 + r() * .01;
+    x.beginPath(); for (let px = 0; px <= w; px += 8) x.lineTo(px, y0 + Math.sin(px * k + i) * a); x.stroke();
+  }
+  x.globalAlpha = 1; return c;
+}
+
+function drawBoard(flip) {
+  const U = 128, B = 64, N = U * 8 + B * 2;
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  x.drawImage(woodCanvas(N, N, '#3a2417', '#120a05', 260, 7), 0, 0);
+  const light = woodCanvas(U, U * 8, '#e6cfa3', '#8f6a3a', 70, 11), dark = woodCanvas(U, U * 8, '#7e4e2c', '#2b160a', 70, 23);
+  for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+    const isDark = (f + r) % 2 === 0, src = isDark ? dark : light;
+    x.save(); x.translate(B + f * U + U / 2, B + (7 - r) * U + U / 2); x.rotate(((f * 7 + r * 3) % 2) * Math.PI / 2);
+    x.drawImage(src, 0, ((f * 3 + r * 5) % 7) * U, U, U, -U / 2, -U / 2, U, U); x.restore();
+  }
+  x.strokeStyle = '#c9a050'; x.lineWidth = 3; x.strokeRect(B - 6, B - 6, U * 8 + 12, U * 8 + 12);
+  x.fillStyle = '#d6aa55'; x.font = '600 30px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const txt = (t, px, py) => { x.save(); x.translate(px, py); if (flip) x.rotate(Math.PI); x.fillText(t, 0, 0); x.restore(); };
+  for (let i = 0; i < 8; i++) {
+    txt('abcdefgh'[i], B + i * U + U / 2, flip ? B / 2 - 2 : N - B / 2 + 2);
+    txt(String(8 - i), flip ? N - B / 2 : B / 2, B + i * U + U / 2);
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (boardMat.map) boardMat.map.dispose(); boardMat.map = t; boardMat.needsUpdate = true;
+}
+
+function lathe(pts, seg = 48) { return new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); }
+const BASE = [[0, 0], [.37, 0], [.38, .02], [.38, .06], [.35, .09], [.31, .1], [.31, .13], [.27, .16]];
+function arc(cx, cy, r, a0, a1, n = 10) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return o; }
+const GEO = {};
+function buildGeos() {
+  GEO.p = [lathe([...BASE, [.2, .2], [.15, .3], [.12, .42], [.2, .46], [.2, .49], [.11, .51], ...arc(0, .62, .13, -Math.PI / 2 + .45, Math.PI / 2)])];
+  GEO.r = [lathe([...BASE, [.24, .2], [.21, .4], [.21, .56], [.27, .6], [.29, .64], [.29, .8], [.2, .8], [.2, .72], [0, .72]])];
+  const merl = new THREE.BoxGeometry(.1, .1, .12);
+  for (let i = 0; i < 6; i++) { const g = merl.clone(); const a = i / 6 * Math.PI * 2; g.rotateY(-a); g.translate(Math.cos(a) * .245, .85, Math.sin(a) * .245); GEO.r.push(g); }
+  GEO.b = [lathe([...BASE, [.2, .2], [.14, .36], [.11, .56], [.2, .6], [.2, .63], [.12, .66], [.15, .72], [.16, .8], [.13, .9], [.07, .97], [.04, 1]]), new THREE.SphereGeometry(.05, 16, 12).translate(0, 1.03, 0)];
+  GEO.q = [lathe([...BASE, [.22, .2], [.15, .4], [.11, .7], [.22, .74], [.22, .77], [.13, .8], [.15, .86], [.22, 1.04], [.18, 1.06], [.1, 1.02], [0, 1.02]]), new THREE.SphereGeometry(.07, 16, 12).translate(0, 1.1, 0)];
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; GEO.q.push(new THREE.SphereGeometry(.035, 10, 8).translate(Math.cos(a) * .2, 1.06, Math.sin(a) * .2)); }
+  GEO.k = [lathe([...BASE, [.23, .2], [.16, .42], [.12, .78], [.23, .82], [.23, .86], [.14, .88], [.17, .94], [.2, 1.1], [.12, 1.13], [0, 1.13]]), new THREE.BoxGeometry(.07, .26, .07).translate(0, 1.24, 0), new THREE.BoxGeometry(.2, .07, .07).translate(0, 1.26, 0)];
+  const s = new THREE.Shape();
+  const hp = [[-.24, 0], [.24, 0], [.22, .14], [.08, .28], [.16, .4], [.33, .47], [.37, .55], [.32, .63], [.16, .72], [.06, .84], [.02, .93], [-.04, .86], [-.12, .82], [-.22, .66], [-.27, .44], [-.26, .2]];
+  s.moveTo(...hp[0]); hp.slice(1).forEach(p => s.lineTo(...p)); s.closePath();
+  const head = new THREE.ExtrudeGeometry(s, { depth: .2, bevelEnabled: true, bevelThickness: .05, bevelSize: .04, bevelSegments: 4, steps: 1, curveSegments: 6 });
+  head.translate(0, .16, -.1);
+  GEO.n = [lathe([...BASE, [.25, .2], [0, .2]]), head];
+}
+function makePiece(t, c) {
+  const g = new THREE.Group();
+  for (const geo of GEO[t]) { const m = new THREE.Mesh(geo, MAT[c]); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+  if (t === 'n') g.children[1].rotation.y = c === 'w' ? -.35 : Math.PI - .35;
+  g.userData = { type: t, color: c };
+  return g;
+}
+
+function init3D() {
+  const stage = $('stage');
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false; controls.enableDamping = true; controls.minDistance = 8; controls.maxDistance = 30;
+  controls.minPolarAngle = .15; controls.maxPolarAngle = 1.2;
+
+  // environment for reflections: a dim room with two softboxes
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: 0x2a2018, side: THREE.BackSide })));
+  const box = (x, y, z, w, h, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k * .95, k * .85), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  box(-6, 10, 4, 8, 4, 2.6); box(7, 8, -5, 6, 3, 1.4); box(0, 4, 12, 12, 2, .6);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .04).texture;
+
+  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1a120c, .35));
+  const key = new THREE.DirectionalLight(0xffe7c4, 1.6); key.position.set(-5, 12, 6); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); key.shadow.bias = -.0004; key.shadow.radius = 4;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xb9c8ff, .35); rim.position.set(6, 6, -8); scene.add(rim);
+
+  MAT.w = new THREE.MeshPhysicalMaterial({ color: 0xe6d6b4, roughness: .38, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .7 });
+  MAT.b = new THREE.MeshPhysicalMaterial({ color: 0x150f0c, roughness: .3, clearcoat: .9, clearcoatRoughness: .15, envMapIntensity: .9 });
+  boardMat = new THREE.MeshStandardMaterial({ roughness: .45, metalness: 0, envMapIntensity: .6 });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), boardMat); top.rotation.x = -Math.PI / 2; top.receiveShadow = true; scene.add(top);
+  const sideTex = new THREE.CanvasTexture(woodCanvas(512, 64, '#2f1d12', '#0c0603', 40, 5)); sideTex.encoding = THREE.sRGBEncoding;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(9, .42, 9), new THREE.MeshStandardMaterial({ map: sideTex, roughness: .5 }));
+  body.position.y = -.211; body.castShadow = true; body.receiveShadow = true; scene.add(body);
+  const table = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x0a1811, roughness: 1, envMapIntensity: .05 }));
+  table.rotation.x = -Math.PI / 2; table.position.y = -.42; table.receiveShadow = true; scene.add(table);
+  scene.fog = new THREE.Fog(0x16110d, 13, 30); scene.background = new THREE.Color(0x16110d);
+
+  pieceGroup = new THREE.Group(); scene.add(pieceGroup);
+  hlGroup = new THREE.Group(); scene.add(hlGroup);
+  buildGeos();
+  const ro = new ResizeObserver(resize); ro.observe(stage);
+  resize();
+  $('loading').remove();
+  renderer.setAnimationLoop(loop);
+
+  let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) pick(e); down = null; });
+}
+function resize() {
+  const st = $('stage'), w = st.clientWidth, h = st.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (S && camera.position.lengthSq() > 0) { const dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(controls.target).addScaledVector(dir, fitDist()); }
+}
+function fitDist() { const hf = Math.atan(Math.tan(19 * Math.PI / 180) * (camera.aspect || 1)); return Math.max(13.2, 5.1 / Math.tan(hf)); }
+function resetView(instant) {
+  const d = fitDist();
+  const z = S.side === 'w' ? 1 : -1, to = new THREE.Vector3(0, d * .78, z * d * .62);
+  controls.target.set(0, -.3, 0);
+  if (instant) { camera.position.copy(to); controls.update(); return; }
+  const from = camera.position.clone();
+  tween(600, k => camera.position.lerpVectors(from, to, k));
+}
+function tween(ms, fn, done) { tweens.push({ t0: performance.now(), ms, fn, done }); }
+function loop(now) {
+  for (const tw of tweens.slice()) {
+    let k = Math.min(1, (now - tw.t0) / tw.ms); const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    tw.fn(e); if (k >= 1) { tweens.splice(tweens.indexOf(tw), 1); tw.done && tw.done(); }
+  }
+  const pulse = .5 + .5 * Math.sin(now / 260);
+  hlGroup.children.forEach(m => { if (m.userData.pulse) m.material.opacity = .25 + .45 * pulse; });
+  controls.update(); renderer.render(scene, camera);
+}
+
+// ---------- board state ----------
+const pieceAt = {};
+function placePieces() {
+  pieceGroup.clear(); for (const k in pieceAt) delete pieceAt[k];
+  const b = S.game.board();
+  b.forEach((row, ri) => row.forEach((p, fi) => {
+    if (!p) return; const sq = 'abcdefgh'[fi] + (8 - ri);
+    const g = makePiece(p.type, p.color); g.position.copy(pos(sq)); g.userData.sq = sq;
+    pieceGroup.add(g); pieceAt[sq] = g;
+  }));
+}
+function mark(sq, color, opts = {}) {
+  const geo = opts.ring ? new THREE.RingGeometry(.36, .46, 40) : opts.dot ? new THREE.CircleGeometry(.14, 28) : new THREE.PlaneGeometry(.98, .98);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opts.op || .5, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2; m.position.copy(pos(sq)); m.position.y = .004 + (opts.lift || 0); m.userData.pulse = !!opts.pulse; m.renderOrder = 2;
+  hlGroup.add(m);
+}
+function arrow(from, to, color) {
+  const a = pos(from), b = pos(to), d = b.clone().sub(a), len = d.length();
+  const sh = new THREE.Shape(), w = .12, hw = .3, hl = .4, L = len - .18;
+  sh.moveTo(0, -w); sh.lineTo(L - hl, -w); sh.lineTo(L - hl, -hw); sh.lineTo(L, 0); sh.lineTo(L - hl, hw); sh.lineTo(L - hl, w); sh.lineTo(0, w); sh.closePath();
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .92, depthWrite: false, depthTest: false, toneMapped: false }));
+  m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.rotation.y = Math.atan2(-d.z, d.x);
+  m.position.copy(a); m.position.y = .03; m.renderOrder = 5; hlGroup.add(m);
+}
+function refreshMarks() {
+  hlGroup.clear();
+  if (S.refute) {
+    const R = S.refute;
+    mark(R.move[0], 0xd6aa55, { op: .35 }); mark(R.move[1], 0xd6aa55, { op: .5 });
+    if (R.king && !R.reply) mark(R.king, 0xff3b2f, { op: .5 });
+    for (const q of R.escapes) { mark(q, 0xff8a1f, { op: .55, pulse: true }); mark(q, 0xff8a1f, { ring: true, op: 1, lift: .002 }); }
+    for (const c of R.others) arrow(c[0], c[1], 0xffb020);
+    if (R.reply) arrow(R.reply[0], R.reply[1], 0xff3b2f);
+    return;
+  }
+  if (S.last) { mark(S.last[0], 0xd6aa55, { op: .32 }); mark(S.last[1], 0xd6aa55, { op: .42 }); }
+  if (S.hintSq && !S.done) { const h = S.hintSq; mark(h, 0x5aa8ff, { pulse: true }); mark(h, 0x9fd0ff, { ring: true, op: .9, lift: .002 }); }
+  if (S.mateSq) mark(S.mateSq, 0xff3b2f, { op: .6, pulse: true });
+  if (S.sel) {
+    mark(S.sel, 0x79d48a, { op: .65 });
+    for (const m of S.game.moves({ square: S.sel, verbose: true })) mark(m.to, 0x79d48a, m.captured ? { ring: true, op: .75, lift: .001 } : { dot: true, op: .75, lift: .001 });
+  }
+}
+
+// ---------- puzzle flow ----------
+const list = () => PUZZLES[S.level][S.side];
+const pid = p => S.level + ':' + p.fen.split(' ')[0];
+const TASK = { 1: 'Move 1 of 2: find the move that forces mate.', 2: 'Move 2 of 2: deliver checkmate.' };
+function loadPuzzle(keepView) {
+  const L = list(), i = (S.idx[S.level + S.side] || 0) % L.length;
+  S.puzzle = L[i]; S.game = new Chess(S.puzzle.fen); S.sel = null; S.done = false; S.hint = 0; S.hintSq = null; S.tries = 0; S.last = null; S.mateSq = null; S.busy = false; S.refute = null;
+  S.phase = 1; S.line = []; S.defLast = null; S.auto = false; S.tok = (S.tok || 0) + 1;
+  tweens = tweens.filter(t => t.camera);
+  store.side = S.side; store.level = S.level; store.idx = S.idx; save();
+  drawBoard(S.side === 'b'); placePieces(); refreshMarks();
+  if (!keepView) resetView(true);
+  $('who').textContent = COLOR[S.side] + ' to move';
+  $('task').textContent = TASK[1];
+  setMsg('Tap a piece, then tap where it should go.');
+  $('num').textContent = i + 1; $('tot').textContent = L.length;
+  $('hintBtn').disabled = $('solBtn').disabled = false; $('hintBtn').textContent = 'Hint';
+  syncUI();
+}
+function setMsg(t, cls) { const m = $('msg'); m.textContent = t; m.className = 'msg' + (cls ? ' ' + cls : ''); }
+let bannerT;
+function banner(t, cls) { const b = $('banner'); b.textContent = t; b.className = 'banner ' + (cls || ''); b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, 2200); }
+function syncUI() {
+  document.querySelectorAll('#sidePick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.side));
+  document.querySelectorAll('#levelPick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.level));
+  const L = list(), cur = (S.idx[S.level + S.side] || 0) % L.length;
+  $('dots').innerHTML = L.map((p, i) => `<i data-i="${i}" title="Puzzle ${i + 1}" class="${store.solved[pid(p)] ? 'done' : ''} ${i === cur ? 'cur' : ''}"></i>`).join('');
+  $('solved').textContent = L.filter(p => store.solved[pid(p)]).length + ' / ' + L.length;
+}
+
+function pick(e) {
+  if (S.refute && !S.busy) return undoRefute();
+  if (S.busy || S.done) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, camera);
+  let sq = null;
+  const hit = ray.intersectObjects(pieceGroup.children, true)[0];
+  if (hit) { let o = hit.object; while (o && !o.userData.sq) o = o.parent; sq = o && o.userData.sq; }
+  if (!sq) { const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) sq = sqAt(p); }
+  if (!sq) return;
+  const p = S.game.get(sq);
+  if (S.sel && S.sel !== sq) {
+    const mv = S.game.moves({ square: S.sel, verbose: true }).filter(m => m.to === sq);
+    if (mv.length) { if (mv.some(m => m.promotion)) askPromo(S.sel, sq); else tryMove(S.sel, sq); return; }
+  }
+  if (p && p.color === S.side) { S.sel = S.sel === sq ? null : sq; refreshMarks(); }
+  else if (S.sel) { S.sel = null; refreshMarks(); }
+}
+function askPromo(from, to) {
+  const g = { w: { q: '♕', r: '♖', b: '♗', n: '♘' }, b: { q: '♛', r: '♜', b: '♝', n: '♞' } }[S.side];
+  $('promoRow').innerHTML = Object.keys(g).map(k => `<button data-p="${k}" aria-label="${NAMES[k]}">${g[k]}</button>`).join('');
+  $('promo').hidden = false;
+  $('promoRow').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('promo').hidden = true; tryMove(from, to, b.dataset.p); };
+}
+
+function animateMove(mv, done) {
+  const g = pieceAt[mv.from], to = pos(mv.to), from = g.position.clone();
+  let capSq = mv.captured ? (mv.flags.includes('e') ? mv.to[0] + mv.from[1] : mv.to) : null;
+  const cap = capSq && pieceAt[capSq];
+  delete pieceAt[mv.from]; pieceAt[mv.to] = g; g.userData.sq = mv.to;
+  const h = mv.piece === 'n' ? .9 : .35;
+  S.busy = true;
+  tween(420, k => { g.position.lerpVectors(from, to, k); g.position.y = Math.sin(k * Math.PI) * h; }, () => {
+    if (cap && cap !== g) { cap.userData.removed = true; tween(260, k => { cap.position.y = -k * .9; cap.scale.setScalar(1 - k * .6); }, () => pieceGroup.remove(cap)); }
+    if (mv.promotion) { pieceGroup.remove(g); const ng = makePiece(mv.promotion, mv.color); ng.position.copy(to); ng.userData.sq = mv.to; pieceGroup.add(ng); pieceAt[mv.to] = ng; }
+    S.busy = false; done && done();
+  });
+}
+function kingSq(color) { const b = S.game.board(); for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const p = b[r][f]; if (p && p.type === 'k' && p.color === color) return 'abcdefgh'[f] + (8 - r); } }
+
+// ---------- mate-in-two logic (all computed live, so any other key move that works is accepted) ----------
+const mates = g => g.moves({ verbose: true }).filter(m => m.san.endsWith('#'));
+// with the defender to move: every reply, and how many mates each one allows
+function defences() {
+  return S.game.moves({ verbose: true }).map(r => { S.game.move(r); const n = mates(S.game).length; S.game.undo(); return { m: r, n }; });
+}
+// mates the attacker would have if the defender could pass
+function threats() {
+  const f = S.game.fen().split(' '); f[1] = S.side; f[3] = '-';
+  const g = new Chess(); if (!g.load(f.join(' '))) return [];
+  return mates(g);
+}
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const defScore = m => (m.captured ? 10 + VAL[m.captured] : 0) + (m.san.includes('+') ? 5 : 0) + (m.piece === 'k' ? 2 : 0);
+function bestDefence(ds) { return ds.slice().sort((a, b) => a.n - b.n || defScore(b.m) - defScore(a.m))[0].m; }
+
+function tryMove(from, to, promo) {
+  const mv = S.game.move({ from, to, promotion: promo || 'q' });
+  if (!mv) return;
+  S.sel = null; S.last = [from, to]; refreshMarks();
+  const mate = S.game.in_checkmate();
+  animateMove(mv, () => {
+    if (mate) return win(mv, false);
+    if (S.phase === 2 || S.game.in_stalemate()) { S.tries++; return refute(mv); }
+    S.busy = true; setMsg('Checking every defence…');
+    setTimeout(() => {
+      const ds = defences(), holds = ds.filter(d => d.n === 0);
+      if (holds.length) { S.tries++; refuteKey(mv, holds); } else keyFound(mv, ds);
+    }, 30);
+  });
+}
+function keyFound(mv, ds) {
+  const them = COLOR[S.game.turn()], tok = S.tok;
+  S.busy = true; S.line = [mv.san]; S.hint = 0; S.hintSq = null; refreshMarks();
+  if (!S.auto) { banner('Strong move', 'good'); setMsg(`${mv.san}! Every reply now loses. ${them} looks for the best defence…`, 'good'); }
+  setTimeout(() => {
+    if (tok !== S.tok) return;
+    const r = S.game.move(bestDefence(ds).san);
+    S.last = [r.from, r.to]; S.defLast = S.last; refreshMarks();
+    animateMove(r, () => {
+      S.phase = 2; S.line.push(r.san);
+      $('task').textContent = TASK[2];
+      $('hintBtn').disabled = false; $('hintBtn').textContent = 'Hint';
+      if (S.auto) return setTimeout(() => { if (tok === S.tok) playMate(); }, 600);
+      setMsg(`${them} defends with ${r.san}${S.game.in_check() ? ', with check' : ''}. Now deliver checkmate.`);
+    });
+  }, S.auto ? 500 : 1000);
+}
+function sqName(sq) { const p = S.game.get(sq); return p ? `the ${NAMES[p.type]} on ${sq}` : sq; }
+function joinOr(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1]; }
+function describe(r) {
+  if (r.piece === 'k') return `${r.san}: the king ${r.captured ? `takes your ${NAMES[r.captured]} on ${r.to}` : `steps out to ${r.to}`}`;
+  if (r.captured) return `${r.san}: ${sqName(r.from)} takes your ${NAMES[r.captured]}`;
+  return `${r.san}: ${sqName(r.from)} goes to ${r.to}${r.san.includes('+') ? ' with check' : ''}`;
+}
+// wrong first move: it doesn't mate in two. Show the defence that holds, and what the move was aiming at.
+function refuteKey(mv, holds) {
+  const them = COLOR[S.game.turn()], tok = ++S.tok;
+  const r = holds.slice().sort((a, b) => defScore(b.m) - defScore(a.m))[0].m;
+  S.refute = { move: [mv.from, mv.to], king: kingSq(S.game.turn()), escapes: [], others: [], reply: null };
+  let why;
+  const more = holds.length > 1 ? ` (${holds.length} different defences hold)` : '';
+  if (S.game.in_check()) {
+    S.refute.escapes = [...new Set(holds.filter(d => d.m.piece === 'k').map(d => d.m.to))];
+    why = `${mv.san} is check, but ${them} has a safe answer, ${describe(r)}. After that you have no mate${more}.`;
+  } else {
+    const t = threats();
+    S.refute.others = t.slice(0, 4).map(m => [m.from, m.to]);
+    why = t.length
+      ? `${mv.san} threatens ${joinOr([...new Set(t.map(m => m.san))])}, but ${them} stops it with ${describe(r)}${more}.`
+      : `${mv.san} doesn't threaten mate, so ${them} has a free move, ${describe(r)}, and you have no mate next move${more}.`;
+  }
+  refreshMarks(); banner('No forced mate', 'bad'); S.busy = false;
+  setMsg(why, 'bad');
+  setTimeout(() => {
+    if (!S.refute || tok !== S.tok) return;
+    const x = S.game.move(r.san); S.refute.reply = [x.from, x.to]; refreshMarks();
+    animateMove(x, () => setMsg(why + ' Tap the board to try again.', 'bad'));
+  }, 1300);
+}
+// wrong second move: it isn't mate. Show the escape squares, captures and blocks.
+function refute(mv) {
+  const them = COLOR[S.game.turn()], replies = S.game.moves({ verbose: true }), ks = kingSq(S.game.turn()), tok = ++S.tok;
+  S.refute = { move: [mv.from, mv.to], king: ks, escapes: [], others: [], reply: null };
+  let why, reply = null;
+  if (S.game.in_check()) {
+    const kingMoves = replies.filter(m => m.piece === 'k'), caps = replies.filter(m => m.piece !== 'k' && m.captured), blocks = replies.filter(m => m.piece !== 'k' && !m.captured);
+    S.refute.escapes = [...new Set(kingMoves.map(m => m.to))];
+    const ways = [];
+    if (kingMoves.length) {
+      const steps = [...new Set(kingMoves.filter(m => !m.captured).map(m => m.to))], takes = kingMoves.filter(m => m.captured).map(m => `take your ${NAMES[m.captured]} on ${m.to}`);
+      ways.push('the king can ' + joinOr((steps.length ? [`step to ${joinOr(steps)}`] : []).concat(takes)));
+    }
+    if (caps.length) ways.push(caps.map(m => `${sqName(m.from)} can take your ${NAMES[m.captured]}`).filter((v, i, a) => a.indexOf(v) === i).join(', '));
+    if (blocks.length) ways.push(`${joinOr([...new Set(blocks.map(m => sqName(m.from)))])} can block on ${joinOr([...new Set(blocks.map(m => m.to))])}`);
+    reply = caps.find(m => m.captured !== 'p') || caps[0] || kingMoves[0] || blocks[0];
+    S.refute.others = caps.concat(blocks).filter(m => m !== reply).slice(0, 6).map(m => [m.from, m.to]);
+    why = `${mv.san} is check, but ${them} gets out: ${joinOr(ways)}.`;
+  } else if (S.game.in_stalemate()) {
+    why = `${mv.san} leaves ${them} with no legal moves while the king is not attacked. That's stalemate, a draw, not checkmate.`;
+  } else {
+    why = `${mv.san} doesn't attack the king at all, so ${them} is free to play on.`;
+    reply = replies.find(m => m.captured) || replies.find(m => m.piece === 'k') || replies[0];
+  }
+  refreshMarks(); banner('Not mate', 'bad');
+  setMsg(why + ' Tap the board to try again.', 'bad');
+  if (!reply) { S.busy = false; return; }
+  setTimeout(() => {
+    if (!S.refute || tok !== S.tok) return;
+    const r = S.game.move(reply.san); S.refute.reply = [r.from, r.to]; refreshMarks();
+    animateMove(r, () => { setMsg(why + ` ${them} plays ${r.san}. Tap the board to try again.`, 'bad'); });
+  }, 1100);
+}
+function undoRefute() {
+  if (!S.refute) return;
+  S.tok++;
+  if (S.refute.reply) S.game.undo();
+  S.game.undo(); S.refute = null; S.last = S.phase === 2 ? S.defLast : null; S.busy = false;
+  placePieces(); refreshMarks(); setMsg(S.phase === 2 ? 'Your turn again. Deliver the mate.' : 'Your turn again. Find the first move.');
+}
+function win(mv, shown) {
+  S.done = true; S.line.push(mv.san);
+  const ks = kingSq(S.game.turn()); S.mateSq = ks; refreshMarks();
+  const k = pieceAt[ks];
+  if (k) { const dir = S.side === 'w' ? -1 : 1, ax = Math.random() < .5 ? 'x' : 'z'; tween(900, e => { k.rotation[ax] = dir * e * 1.35 * (ax === 'z' ? 1 : -1) ; k.position.y = Math.sin(e * 1.35) * .3; }); }
+  const line = `1. ${S.line[0]} ${S.line[1]} 2. ${S.line[2]}`;
+  if (shown) { setMsg(`The solution: ${line}. Have another go at the next one.`); banner(mv.san + ' is mate'); }
+  else {
+    store.solved[pid(S.puzzle)] = 1; save();
+    setMsg(`Checkmate! ${line}. ${S.tries ? `Solved after ${S.tries} wrong ${S.tries > 1 ? 'tries' : 'try'}.` : 'No mistakes.'}`, 'good');
+    banner('Checkmate!', 'good');
+  }
+  $('hintBtn').disabled = $('solBtn').disabled = true;
+  syncUI();
+}
+function hintText(p) {
+  const t = p.tags, nm = NAMES[p.piece], them = COLOR[S.side === 'w' ? 'b' : 'w'];
+  if (t.includes('quiet')) return t.includes('sacrifice')
+    ? `The first move is not a check. Put your ${nm} where it can be taken: whatever ${them} does, mate follows.`
+    : t.includes('capture') ? `The first move is not a check: a capture with your ${nm} that leaves ${them} without a good reply.`
+    : `The first move is not a check. A quiet ${nm} move sets up a threat ${them} can't meet.`;
+  if (t.includes('promotion')) return 'Start by promoting a pawn, with check.';
+  if (t.includes('sacrifice')) return `Start with a check that offers your ${nm}. Taking it doesn't help ${them}.`;
+  if (t.includes('capture')) return `Start with a capture that gives check, using your ${nm}.`;
+  return `Start with a check from your ${nm}, then look where the king can go.`;
+}
+function playMate() {
+  const m = mates(S.game)[0], mv = S.game.move(m.san);
+  S.sel = null; S.last = [mv.from, mv.to]; refreshMarks();
+  animateMove(mv, () => win(mv, true));
+}
+
+function bindUI() {
+  $('sidePick').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.side) return; S.side = b.dataset.v; loadPuzzle(true); resetView(); };
+  $('levelPick').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.level) return; S.level = b.dataset.v; loadPuzzle(true); };
+  $('nextBtn').onclick = () => { const k = S.level + S.side; S.idx[k] = ((S.idx[k] || 0) + 1) % list().length; loadPuzzle(true); };
+  $('retryBtn').onclick = () => loadPuzzle(true);
+  $('viewBtn').onclick = () => resetView();
+  $('dots').onclick = e => { const d = e.target.closest('i'); if (!d) return; S.idx[S.level + S.side] = +d.dataset.i; loadPuzzle(true); };
+  $('hintBtn').onclick = () => {
+    if (S.done || S.busy) return; undoRefute(); S.hint++;
+    if (S.phase === 1) {
+      if (S.hint === 1) { setMsg('Hint: ' + hintText(S.puzzle)); $('hintBtn').textContent = 'Bigger hint'; }
+      else { S.hintSq = S.puzzle.sol[0].slice(0, 2); setMsg(`The ${NAMES[S.puzzle.piece]} glowing blue on ${S.hintSq} makes the first move.`); $('hintBtn').disabled = true; refreshMarks(); }
+    } else {
+      const m = mates(S.game)[0];
+      if (S.hint === 1) { setMsg(`Hint: the mate is made by your ${NAMES[m.piece]}.`); $('hintBtn').textContent = 'Bigger hint'; }
+      else { S.hintSq = m.from; setMsg(`The ${NAMES[m.piece]} glowing blue on ${m.from} gives mate.`); $('hintBtn').disabled = true; refreshMarks(); }
+    }
+  };
+  $('solBtn').onclick = () => {
+    if (S.busy) return; undoRefute(); if (S.done) return;
+    S.auto = true; S.hintSq = null; $('hintBtn').disabled = $('solBtn').disabled = true;
+    if (S.phase === 2) return playMate();
+    const s = S.puzzle.sol[0], mv = S.game.move({ from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] });
+    S.sel = null; S.last = [mv.from, mv.to]; refreshMarks();
+    setMsg('Watch: the key move, the best defence, then mate.');
+    animateMove(mv, () => keyFound(mv, defences()));
+  };
+  addEventListener('keydown', e => { if (e.key === 'n' && !e.target.closest('input')) $('nextBtn').click(); });
+}
+
+if (!window.THREE || !window.Chess || !THREE.OrbitControls) { $('loading').textContent = 'Could not load the 3D engine. Check your connection and reload.'; }
+else hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
+}
+</script>

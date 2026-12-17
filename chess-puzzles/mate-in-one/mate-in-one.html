@@ -1,0 +1,492 @@
+<title>Mate in One</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a quiet evening game, calm and tactile
+   IDEA a tournament walnut board under a lamp in a dark study
+   PICTURE the 3D board itself, filling the screen
+   COLOUR walnut night ground, ivory ink, brass accent, green/red for right/wrong
+   TYPE DM Serif Display + Inter
+   LAYOUT laptop: board left, slim brass-edged panel right; phone: title bar, board, panel below */
+:root{color-scheme:dark;--bg:#16110d;--panel:#211913;--edge:#3b2c20;--ink:#f3ead8;--mute:#b9a98f;--brass:#d6aa55;--good:#79d48a;--bad:#ef6b5f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 35% 30%,#2c2118 0%,var(--bg) 70%);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr)}
+.stage{position:relative;min-height:0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.banner{position:absolute;left:50%;top:18px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;background:rgba(22,17,13,.82);border:1px solid var(--edge);white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.banner.good{color:var(--good);border-color:rgba(121,212,138,.5)}
+.banner.bad{color:var(--bad);border-color:rgba(239,107,95,.5)}
+.side{background:var(--panel);border-left:1px solid var(--edge);padding:24px 22px;padding-right:max(22px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+h1{font:400 38px/1.05 "DM Serif Display",Georgia,serif;letter-spacing:-.01em;margin:0}
+h1 span{color:var(--brass)}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 6px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));background:#140f0b;border:1px solid var(--edge);border-radius:12px;padding:3px;gap:3px}
+.seg button{font:500 14px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;padding:10px 6px;cursor:pointer;min-height:42px;display:flex;align-items:center;justify-content:center;gap:7px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--edge);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(214,170,85,.45)}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid #888}
+.dot.w{background:#f1e6d0}.dot.b{background:#2b221b}
+.status{background:#140f0b;border:1px solid var(--edge);border-radius:14px;padding:16px}
+.status .who{font:400 24px/1.15 "DM Serif Display",Georgia,serif;margin:0 0 4px}
+.status p{margin:0;color:var(--mute)}
+.status .msg{margin-top:10px;color:var(--ink);min-height:44px}
+.status .msg.good{color:var(--good)}.status .msg.bad{color:var(--bad)}
+.meta{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
+.meta b{color:var(--ink);font-weight:600}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font:600 14px Inter,sans-serif;border-radius:11px;min-height:44px;padding:10px 12px;cursor:pointer;border:1px solid var(--edge);background:#2a2018;color:var(--ink)}
+.btn:hover{border-color:var(--brass)}
+.btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.btn.primary{grid-column:1/-1;background:var(--brass);color:#1b130c;border-color:var(--brass)}
+.btn.primary:hover{background:#e4bb69}
+.btn:disabled{opacity:.45;cursor:default}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dots i{width:12px;height:12px;border-radius:3px;background:#2e241b;border:1px solid var(--edge);cursor:pointer}
+.dots i.done{background:var(--good);border-color:var(--good)}
+.dots i.cur{outline:2px solid var(--brass);outline-offset:1px}
+.foot{font-size:13px;color:var(--mute);margin-top:auto}
+.promo{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,8,6,.55)}
+.promo div{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px;display:grid;gap:10px;text-align:center}
+.promo .row{display:grid;grid-template-columns:repeat(4,64px);gap:8px}
+.promo button{height:64px;font-size:40px;line-height:1;border-radius:12px;border:1px solid var(--edge);background:#2a2018;color:var(--ink);cursor:pointer}
+.promo button:hover{border-color:var(--brass)}
+@media(max-width:860px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto clamp(330px,108vw,62vh) auto;height:auto;min-height:100%}
+html,body{height:auto}
+.side{display:contents}
+.top{padding:16px max(16px,env(safe-area-inset-left,0px)) 10px;order:-1}
+.stage{order:0;min-height:330px}
+.ctrls{padding:14px max(16px,env(safe-area-inset-left,0px)) 28px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:32px}
+.banner{font-size:14px;top:10px}
+}
+@media(min-width:861px){.top,.ctrls{display:flex;flex-direction:column;gap:18px}}
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="loading" id="loading">Setting up the board…</div>
+    <div class="banner" id="banner" style="opacity:0"></div>
+    <div class="promo" id="promo" hidden><div><b>Promote to</b><div class="row" id="promoRow"></div></div></div>
+  </div>
+  <aside class="side">
+    <div class="top">
+      <div><h1>Mate in <span>One</span></h1><p class="sub">One move. Checkmate. Drag to turn the board.</p></div>
+    </div>
+    <div class="ctrls">
+      <div><p class="lbl">I play as</p>
+        <div class="seg" id="sidePick"><button id="side-w" data-v="w"><i class="dot w"></i>White</button><button id="side-b" data-v="b"><i class="dot b"></i>Black</button></div></div>
+      <div><p class="lbl">Level</p>
+        <div class="seg" id="levelPick"><button id="lv-basic" data-v="basic">Basic</button><button id="lv-hard" data-v="hard">Hard</button><button id="lv-vhard" data-v="vhard">Very hard</button></div></div>
+      <div class="status">
+        <p class="who" id="who">White to move</p>
+        <p id="task">Find the one move that checkmates.</p>
+        <p class="msg" id="msg">Tap a piece, then tap where it should go.</p>
+      </div>
+      <div class="btns">
+        <button class="btn" id="hintBtn">Hint</button>
+        <button class="btn" id="solBtn">Show solution</button>
+        <button class="btn" id="retryBtn">Reset position</button>
+        <button class="btn" id="viewBtn">Reset view</button>
+        <button class="btn primary" id="nextBtn">Next puzzle</button>
+      </div>
+      <div>
+        <div class="meta"><span>Puzzle <b id="num">1</b> of <b id="tot">30</b></span><span>Solved <b id="solved">0</b></span></div>
+        <div class="dots" id="dots" style="margin-top:8px"></div>
+      </div>
+      <p class="foot">Every position here was checked by computer: it is legal and has exactly one mating move. The positions are computer-generated, not taken from real games.</p>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+{
+const PUZZLES = {"basic":{"w":[{"fen":"2kq4/2pp1P2/8/8/8/5Q2/8/5K2 w - - 0 1","sol":["f3a8"],"san":"Qa8#","piece":"q","tags":["back rank"]},{"fen":"7k/6pp/4pp2/6Q1/1P4R1/1P1P4/8/K7 w - - 0 1","sol":["g5g7"],"san":"Qxg7#","piece":"q","tags":["capture"]},{"fen":"7k/6pp/4R3/6P1/p4P2/8/4B3/7K w - - 0 1","sol":["e6e8"],"san":"Re8#","piece":"r","tags":["back rank"]},{"fen":"2k5/2pp4/1p2n3/3Q3p/8/8/7P/7K w - - 0 1","sol":["d5a8"],"san":"Qa8#","piece":"q","tags":["back rank"]},{"fen":"1k6/ppp5/4R3/5p2/p7/8/8/6K1 w - - 0 1","sol":["e6e8"],"san":"Re8#","piece":"r","tags":["back rank"]},{"fen":"1k6/ppp5/5R2/4pP2/8/8/1R6/4K3 w - - 0 1","sol":["f6f8"],"san":"Rf8#","piece":"r","tags":["back rank"]},{"fen":"5k2/3Rpp2/7P/7P/8/2n3P1/2K5/8 w - - 0 1","sol":["d7d8"],"san":"Rd8#","piece":"r","tags":["back rank"]},{"fen":"k1n5/ppR5/7P/8/8/8/1P6/5K2 w - - 0 1","sol":["c7c8"],"san":"Rxc8#","piece":"r","tags":["capture","back rank"]},{"fen":"5k2/2p1ppp1/3Qb3/8/8/8/8/4K3 w - - 0 1","sol":["d6d8"],"san":"Qd8#","piece":"q","tags":["back rank"]},{"fen":"2k5/1ppp4/8/8/R7/1p6/p7/6K1 w - - 0 1","sol":["a4a8"],"san":"Ra8#","piece":"r","tags":["back rank"]},{"fen":"N4k2/4p1p1/2R1P3/7P/8/5P2/8/K7 w - - 0 1","sol":["c6c8"],"san":"Rc8#","piece":"r","tags":["back rank"]},{"fen":"7k/p5pp/8/5P1Q/3P4/6P1/8/K7 w - - 0 1","sol":["h5e8"],"san":"Qe8#","piece":"q","tags":["back rank"]},{"fen":"7k/6pp/5B2/5P1P/4R3/8/P7/3K4 w - - 0 1","sol":["e4e8"],"san":"Re8#","piece":"r","tags":["back rank"]},{"fen":"7k/6pp/8/2R5/6p1/2pN4/6P1/2K5 w - - 0 1","sol":["c5c8"],"san":"Rc8#","piece":"r","tags":["back rank"]},{"fen":"5k2/4pp2/3Rp2P/8/8/2p2P2/8/5K2 w - - 0 1","sol":["d6d8"],"san":"Rd8#","piece":"r","tags":["back rank"]},{"fen":"k1b5/ppR5/1Pp5/2pP4/8/8/7K/8 w - - 0 1","sol":["c7c8"],"san":"Rxc8#","piece":"r","tags":["capture","back rank"]},{"fen":"7k/7p/P5p1/8/8/5Q2/2P5/5K2 w - - 0 1","sol":["f3f8"],"san":"Qf8#","piece":"q","tags":["back rank"]},{"fen":"7k/6pp/8/8/1RP3B1/8/3K4/8 w - - 0 1","sol":["b4b8"],"san":"Rb8#","piece":"r","tags":["back rank"]},{"fen":"k7/p7/1RPB4/2p1P3/8/P3p3/8/7K w - - 0 1","sol":["b6b8"],"san":"Rb8#","piece":"r","tags":["back rank"]},{"fen":"5k2/4ppp1/3pb2Q/8/7R/8/8/7K w - - 0 1","sol":["h6h8"],"san":"Qh8#","piece":"q","tags":["back rank"]},{"fen":"7k/4p1pp/N3P3/5Q2/8/5p2/8/1K6 w - - 0 1","sol":["f5f8"],"san":"Qf8#","piece":"q","tags":["back rank"]},{"fen":"7k/6pp/8/8/4R3/8/4Q3/1K6 w - - 0 1","sol":["e4e8"],"san":"Re8#","piece":"r","tags":["back rank"]},{"fen":"7k/6pp/8/7B/1PP3Q1/P7/4K3/8 w - - 0 1","sol":["g4c8"],"san":"Qc8#","piece":"q","tags":["back rank"]},{"fen":"5k2/3qpp2/6RN/8/8/8/5pK1/8 w - - 0 1","sol":["g6g8"],"san":"Rg8#","piece":"r","tags":["back rank"]},{"fen":"7k/6pp/8/8/4R3/3P2PP/8/7K w - - 0 1","sol":["e4e8"],"san":"Re8#","piece":"r","tags":["back rank"]},{"fen":"k7/pp6/3R4/6Np/2b5/8/6K1/8 w - - 0 1","sol":["d6d8"],"san":"Rd8#","piece":"r","tags":["back rank"]},{"fen":"4Bk2/4ppp1/4P2Q/8/8/5PP1/8/2K5 w - - 0 1","sol":["h6h8"],"san":"Qh8#","piece":"q","tags":["back rank"]},{"fen":"k7/pp6/p7/8/8/7R/8/2K5 w - - 0 1","sol":["h3h8"],"san":"Rh8#","piece":"r","tags":["back rank"]},{"fen":"2k5/2pp4/1p4P1/8/Q1P3p1/6P1/7K/8 w - - 0 1","sol":["a4a8"],"san":"Qa8#","piece":"q","tags":["back rank"]},{"fen":"1k6/pp6/6P1/6p1/8/8/2R1Q2P/7K w - - 0 1","sol":["e2e8"],"san":"Qe8#","piece":"q","tags":["back rank"]}],"b":[{"fen":"8/1P1k4/p3p3/2P5/8/2r5/PP6/K7 b - - 0 1","sol":["c3c1"],"san":"Rc1#","piece":"r","tags":["back rank"]},{"fen":"7k/8/4P3/P7/8/2qP2p1/1PP5/2K5 b - - 0 1","sol":["c3e1"],"san":"Qe1#","piece":"q","tags":["back rank"]},{"fen":"8/1p1p3k/8/2P1r3/6P1/6P1/r6P/7K b - - 0 1","sol":["e5e1"],"san":"Re1#","piece":"r","tags":["back rank"]},{"fen":"8/4P2k/8/3p1q2/8/P7/3PP3/3K4 b - - 0 1","sol":["f5b1"],"san":"Qb1#","piece":"q","tags":["back rank"]},{"fen":"5k2/8/8/5Pp1/8/p7/1PPP2r1/2K5 b - - 0 1","sol":["g2g1"],"san":"Rg1#","piece":"r","tags":["back rank"]},{"fen":"1k6/5p2/5R2/8/3q2b1/2p1p3/4P1P1/5K2 b - - 0 1","sol":["d4d1"],"san":"Qd1#","piece":"q","tags":["back rank"]},{"fen":"4k3/8/2p4q/5P2/6r1/2P5/7P/7K b - - 0 1","sol":["h6c1"],"san":"Qc1#","piece":"q","tags":["back rank"]},{"fen":"k7/1p2n3/2pP1p2/8/8/1Pr5/PP6/K7 b - - 0 1","sol":["c3c1"],"san":"Rc1#","piece":"r","tags":["back rank"]},{"fen":"1k6/8/4Pp2/8/4p1P1/P1qn3p/1P6/K7 b - - 0 1","sol":["c3b2"],"san":"Qxb2#","piece":"q","tags":["capture"]},{"fen":"7k/1p6/7r/8/6p1/P7/PP1P4/K7 b - - 0 1","sol":["h6h1"],"san":"Rh1#","piece":"r","tags":["back rank"]},{"fen":"8/5k2/8/8/8/q7/PP6/Kb6 b - - 0 1","sol":["a3a2"],"san":"Qxa2#","piece":"q","tags":["capture"]},{"fen":"8/3k4/8/8/6p1/8/PP2r3/K7 b - - 0 1","sol":["e2e1"],"san":"Re1#","piece":"r","tags":["back rank"]},{"fen":"8/7k/7p/2b5/6p1/p7/2PP1r2/2K5 b - - 0 1","sol":["f2f1"],"san":"Rf1#","piece":"r","tags":["back rank"]},{"fen":"4k3/8/4p3/4p3/5r2/1P2p3/6PP/7K b - - 0 1","sol":["f4f1"],"san":"Rf1#","piece":"r","tags":["back rank"]},{"fen":"k7/8/5b2/5R2/7p/r4p2/2P4P/1K6 b - - 0 1","sol":["a3a1"],"san":"Ra1#","piece":"r","tags":["back rank"]},{"fen":"k7/4p3/4P1q1/2p5/8/8/4PPP1/5K2 b - - 0 1","sol":["g6b1"],"san":"Qb1#","piece":"q","tags":["back rank"]},{"fen":"3k4/b7/8/8/8/4r3/6PP/7K b - - 0 1","sol":["e3e1"],"san":"Re1#","piece":"r","tags":["back rank"]},{"fen":"5k2/8/5P2/2P4r/8/8/4PPP1/5K2 b - - 0 1","sol":["h5h1"],"san":"Rh1#","piece":"r","tags":["back rank"]},{"fen":"8/2r4k/8/8/8/5P2/PP6/K7 b - - 0 1","sol":["c7c1"],"san":"Rc1#","piece":"r","tags":["back rank"]},{"fen":"1k6/8/8/5P2/4r3/1P6/6PP/7K b - - 0 1","sol":["e4e1"],"san":"Re1#","piece":"r","tags":["back rank"]},{"fen":"7k/8/3pp3/r4p2/8/8/1PPP2P1/2K5 b - - 0 1","sol":["a5a1"],"san":"Ra1#","piece":"r","tags":["back rank"]},{"fen":"1k6/1P3b2/1P6/5pN1/8/4r3/1PPP4/2K5 b - - 0 1","sol":["e3e1"],"san":"Re1#","piece":"r","tags":["back rank"]},{"fen":"1k6/8/p7/2P5/3r4/P3pp2/6PP/6K1 b - - 0 1","sol":["d4d1"],"san":"Rd1#","piece":"r","tags":["back rank"]},{"fen":"7k/8/4r3/7p/3p4/8/PP6/K7 b - - 0 1","sol":["e6e1"],"san":"Re1#","piece":"r","tags":["back rank"]},{"fen":"2k5/p2p4/N7/3r4/6r1/5p2/7K/8 b - - 0 1","sol":["d5h5"],"san":"Rh5#","piece":"r","tags":[]},{"fen":"3k3b/1q6/6pP/8/4pN2/5p2/5P1P/6K1 b - - 0 1","sol":["b7b1"],"san":"Qb1#","piece":"q","tags":["back rank"]},{"fen":"8/3pk3/2q5/8/1p6/3P2P1/4PP2/5K1R b - - 0 1","sol":["c6h1"],"san":"Qxh1#","piece":"q","tags":["capture","back rank"]},{"fen":"6k1/8/7p/1q6/p7/nP6/P3p3/K3R3 b - - 0 1","sol":["b5e5"],"san":"Qe5#","piece":"q","tags":[]},{"fen":"2k5/8/8/8/5q2/5PPp/4P1r1/5K2 b - - 0 1","sol":["f4c1"],"san":"Qc1#","piece":"q","tags":["back rank"]},{"fen":"1k6/8/8/3r2pp/4q3/4P3/4QP2/5K2 b - - 0 1","sol":["e4h1"],"san":"Qh1#","piece":"q","tags":["back rank"]}]},"hard":{"w":[{"fen":"nk6/ppp1P1P1/p2p2r1/Q3R3/4N1P1/3p4/8/5K2 w - - 0 1","sol":["e7e8r","e7e8q"],"san":"e8=R#","piece":"p","tags":["promotion"]},{"fen":"1b5Q/3P1kpn/P7/4R3/P1n1N3/3q4/4p1K1/8 w - - 0 1","sol":["h8e8"],"san":"Qe8#","piece":"q","tags":[]},{"fen":"Q7/1rkp4/1pp5/3PrNpp/1p3p2/8/P7/3K4 w - - 0 1","sol":["d5d6"],"san":"d6#","piece":"p","tags":[]},{"fen":"8/N2p4/pkPRN2p/pp5r/1R3b2/n3pP1r/8/4K3 w - - 0 1","sol":["a7c8"],"san":"Nc8#","piece":"n","tags":[]},{"fen":"3n1n2/p1p5/bkP5/ppp1P3/1P2Q1Pp/2R2p2/1NP5/5K2 w - - 0 1","sol":["b4c5"],"san":"bxc5#","piece":"p","tags":["capture"]},{"fen":"2k5/nnp1Q3/1r1Bq1P1/5R2/2N2p2/3p4/2P5/K7 w - - 0 1","sol":["e7c7"],"san":"Qxc7#","piece":"q","tags":["capture"]},{"fen":"k7/pp1P2P1/B1P4P/2b2p2/r3p3/1RP1p3/8/6K1 w - - 0 1","sol":["d7d8r","d7d8q"],"san":"d8=R#","piece":"p","tags":["promotion"]},{"fen":"5k2/2R1q1RP/5prN/6P1/6p1/pp3P2/8/3B2K1 w - - 0 1","sol":["h7h8q"],"san":"h8=Q#","piece":"p","tags":["promotion"]},{"fen":"k7/p1P2B2/5n2/4p3/2BbP3/4r3/7P/7K w - - 0 1","sol":["c7c8q"],"san":"c8=Q#","piece":"p","tags":["promotion"]},{"fen":"1k3r2/pb2P3/q1pR3P/4B1p1/2pp1P2/1N1r4/7P/2K5 w - - 0 1","sol":["d6d8"],"san":"Rd8#","piece":"r","tags":["sacrifice","double check","back rank"]},{"fen":"q1kn4/1p1p1P2/2pQ2p1/5N2/2P3R1/2P2PbB/7P/2K5 w - - 0 1","sol":["f5e7"],"san":"Ne7#","piece":"n","tags":[]},{"fen":"k7/rpB3P1/p5b1/4RPP1/N1p1P3/bPp1B3/8/6K1 w - - 0 1","sol":["a4b6"],"san":"Nb6#","piece":"n","tags":[]},{"fen":"7k/4PR1p/8/n1p5/3r1N2/8/2BP4/1K6 w - - 0 1","sol":["e7e8r","e7e8q"],"san":"e8=R#","piece":"p","tags":["promotion"]},{"fen":"4nk2/4pp2/1P1p1q2/2N2rR1/1P5p/3P1pr1/2K1Q3/8 w - - 0 1","sol":["c5d7"],"san":"Nd7#","piece":"n","tags":[]},{"fen":"1N2R3/q1k5/1p1p2rb/3Bb2p/8/1PN4P/8/5K2 w - - 0 1","sol":["c3b5"],"san":"Nb5#","piece":"n","tags":[]},{"fen":"1R1bkn2/2r1Ppb1/3p4/2P5/P7/B3P3/6P1/7K w - - 0 1","sol":["e7d8q"],"san":"exd8=Q#","piece":"p","tags":["promotion","capture"]},{"fen":"7k/2PP2pp/q3p2p/Q2P1b2/r2pN2N/8/4P1K1/8 w - - 0 1","sol":["d7d8r","d7d8q"],"san":"d8=R#","piece":"p","tags":["promotion"]},{"fen":"Q7/2kpnp2/1p1p4/n2b3P/4r2p/N7/7P/B5K1 w - - 0 1","sol":["a3b5"],"san":"Nb5#","piece":"n","tags":[]},{"fen":"8/5r2/4P3/4Qr1P/1pk5/pppp4/2B1b3/K2N4 w - - 0 1","sol":["d1e3"],"san":"Ne3#","piece":"n","tags":[]},{"fen":"3k2r1/1Ppp1q2/2p1p3/5R2/2P1P1p1/Q7/8/1K6 w - - 0 1","sol":["b7b8r","b7b8q"],"san":"b8=R#","piece":"p","tags":["promotion"]},{"fen":"6bq/2p4n/3r2p1/P3Q1P1/2k2N2/BpppP2p/2N3P1/3K4 w - - 0 1","sol":["e5c5"],"san":"Qc5#","piece":"q","tags":[]},{"fen":"1bk5/qN1N4/1ppPB3/1P2pP2/b7/5PP1/Q7/1K6 w - - 0 1","sol":["d7c5"],"san":"Ndc5#","piece":"n","tags":["sacrifice","discovered check"]},{"fen":"6r1/2B5/pR1p4/kP1P1Pp1/pN6/q2B4/1p6/5K2 w - - 0 1","sol":["b4c6"],"san":"Nc6#","piece":"n","tags":[]},{"fen":"8/8/P2p2p1/1rPk4/2pp1Q2/1b1P1qN1/B4PP1/7K w - - 0 1","sol":["f4d6"],"san":"Qxd6#","piece":"q","tags":["capture"]},{"fen":"7k/2BPPn1p/6pP/p1N3P1/p2r3P/b7/8/5K2 w - - 0 1","sol":["e7e8r","e7e8q"],"san":"e8=R#","piece":"p","tags":["promotion"]},{"fen":"5kb1/3Pppr1/1r3Qp1/8/8/2N4p/4PPP1/7K w - - 0 1","sol":["d7d8r","d7d8q"],"san":"d8=R#","piece":"p","tags":["promotion"]},{"fen":"QNk5/2pp4/npp2b1P/8/P2b1P1P/P7/8/4K3 w - - 0 1","sol":["b8a6"],"san":"Nxa6#","piece":"n","tags":["discovered check","capture"]},{"fen":"2b5/4p1p1/8/2N1p1NB/5kP1/1p1Pppp1/3b1Pn1/1K6 w - - 0 1","sol":["g5h3"],"san":"Nh3#","piece":"n","tags":[]},{"fen":"2k5/1rp1p2p/1pNpP1P1/5N2/2n4P/3p4/8/K7 w - - 0 1","sol":["f5e7"],"san":"Nfxe7#","piece":"n","tags":["capture"]},{"fen":"8/1p2QB2/1rkq3P/1ppnP3/p4p1P/1RR3P1/3P4/5K2 w - - 0 1","sol":["e7d6"],"san":"Qxd6#","piece":"q","tags":["capture"]}],"b":[{"fen":"7k/1Bp1pb2/1PPP1n2/n1Kp4/p3q3/B1P4p/8/4Q1N1 b - - 0 1","sol":["e4c4"],"san":"Qc4#","piece":"q","tags":[]},{"fen":"3k4/2p2p2/6pp/4P3/8/1R2P2N/P2PNPP1/rn3K1b b - - 0 1","sol":["b1d2"],"san":"Nxd2#","piece":"n","tags":["double check","capture"]},{"fen":"3b1nk1/1p6/1qP5/8/p6P/4R3/P2p4/K1Q1B3 b - - 0 1","sol":["d2c1r","d2c1q"],"san":"dxc1=R#","piece":"p","tags":["promotion","capture"]},{"fen":"6k1/3n4/1PB5/rPpP1p2/2Kb3p/4P3/P4p2/3b1R2 b - - 0 1","sol":["d7e5"],"san":"Ne5#","piece":"n","tags":[]},{"fen":"6k1/8/7p/3bBRBr/b5Rq/8/2Pp1PP1/5K2 b - - 0 1","sol":["d2d1q"],"san":"d1=Q#","piece":"p","tags":["promotion"]},{"fen":"7k/8/8/4n3/2B5/p1pP3p/pPPPR3/2Kb4 b - - 0 1","sol":["a2a1r","a2a1q"],"san":"a1=R#","piece":"p","tags":["promotion"]},{"fen":"5k2/3Pn3/6PP/PB1b3K/1Bp2q2/Rb1p2p1/7P/4R3 b - - 0 1","sol":["d5f3"],"san":"Bf3#","piece":"b","tags":[]},{"fen":"5k2/8/1Np2P2/P7/r1B3P1/b1p2P1p/1PPP1p2/2K1Q3 b - - 0 1","sol":["f2e1r","f2e1q"],"san":"fxe1=R#","piece":"p","tags":["promotion","capture"]},{"fen":"k7/8/1p6/1p6/1nr3Q1/2q1BP2/2PPN3/2K1N3 b - - 0 1","sol":["c3a1"],"san":"Qa1#","piece":"q","tags":["back rank"]},{"fen":"3k4/8/4bPp1/n1R1N1p1/pB1b1P2/p5pP/PQ1q4/K7 b - - 0 1","sol":["d2b2"],"san":"Qxb2#","piece":"q","tags":["capture"]},{"fen":"k7/1p6/8/3Pp3/2Q5/b2p4/PPPq1p2/1K4R1 b - - 0 1","sol":["f2g1r","f2g1q"],"san":"fxg1=R#","piece":"p","tags":["promotion","capture"]},{"fen":"2k5/7p/P7/1p3p2/b1q3B1/P7/1PN1n3/QKB5 b - - 0 1","sol":["a4c2"],"san":"Bxc2#","piece":"b","tags":["capture"]},{"fen":"1k6/8/Q7/p4p1p/P5Pr/1N3P1b/1p1pPPP1/b4KB1 b - - 0 1","sol":["d2d1r","d2d1q"],"san":"d1=R#","piece":"p","tags":["promotion"]},{"fen":"4k3/4p3/2PB1p1R/5P2/N1p3Rp/rP6/P1p2b2/K7 b - - 0 1","sol":["c2c1q"],"san":"c1=Q#","piece":"p","tags":["promotion"]},{"fen":"8/2kq4/P1P1pP2/1b6/N1pp4/2Q2R2/3PPP2/1r1nK1B1 b - - 0 1","sol":["d1c3"],"san":"Nxc3#","piece":"n","tags":["discovered check","capture"]},{"fen":"2k5/1p2p3/3P1p2/2P2PR1/4pr2/5q2/1P1RPP1p/2Q2K2 b - - 0 1","sol":["f3f2"],"san":"Qxf2#","piece":"q","tags":["capture"]},{"fen":"k7/2r4p/3N4/4N1PR/P7/2q1Pp2/2r3Pp/3Q1K2 b - - 0 1","sol":["f3g2"],"san":"fxg2#","piece":"p","tags":["capture"]},{"fen":"5k2/8/3P4/3pPpp1/2nPr3/1P1QpP2/1B1PPN2/4K1bq b - - 0 1","sol":["g1f2"],"san":"Bxf2#","piece":"b","tags":["double check","capture"]},{"fen":"k7/6r1/P4P2/4p1R1/8/1P2q3/pPR1bpPP/7K b - - 0 1","sol":["f2f1r","f2f1q"],"san":"f1=R#","piece":"p","tags":["promotion"]},{"fen":"2k5/8/8/2p1B2N/2p1qPPP/Q2R2Kp/2pr2P1/8 b - - 0 1","sol":["e4g2"],"san":"Qxg2#","piece":"q","tags":["capture"]},{"fen":"r1bk4/nPp5/1P5P/KQN5/p2Pp3/8/3p3P/4R3 b - - 0 1","sol":["a7c6"],"san":"Nc6#","piece":"n","tags":["sacrifice","double check"]},{"fen":"3k4/3p4/Qb6/P3B2p/K1b5/4n3/1q6/2R5 b - - 0 1","sol":["b2b3"],"san":"Qb3#","piece":"q","tags":[]},{"fen":"5k2/2p4p/3N2B1/3bp3/2PP2Pp/2P3p1/PPR1B3/K3nq2 b - - 0 1","sol":["e1c2"],"san":"Nxc2#","piece":"n","tags":["double check","capture"]},{"fen":"5k2/p2p3p/5PP1/2n5/3bq2P/1P3p2/B2pnPP1/4QKN1 b - - 0 1","sol":["f3g2"],"san":"fxg2#","piece":"p","tags":["capture"]},{"fen":"3k4/1p6/3p4/4p3/2n3p1/p2RP1N1/1PP1q3/1BKb4 b - - 0 1","sol":["a3b2"],"san":"axb2#","piece":"p","tags":["capture"]},{"fen":"7k/r1p5/3p4/1PPQP3/1KRq4/7B/8/8 b - - 0 1","sol":["d4b2"],"san":"Qb2#","piece":"q","tags":[]},{"fen":"7k/1P1p2rp/4P3/5P2/2p4P/NP2q3/1BK5/2B5 b - - 0 1","sol":["e3d3"],"san":"Qd3#","piece":"q","tags":[]},{"fen":"qk6/8/3P1N1P/8/6p1/3P1PB1/r1p1K3/8 b - - 0 1","sol":["c2c1q"],"san":"c1=Q#","piece":"p","tags":["discovered check","promotion"]},{"fen":"4k3/6p1/N7/2Q3pn/P7/1q2Br2/5PPR/5K1n b - - 0 1","sol":["b3d1"],"san":"Qd1#","piece":"q","tags":["back rank"]},{"fen":"5k2/5p2/7p/3PPQ2/3nr3/2q1p3/1PPN2Bp/2K1n3 b - - 0 1","sol":["c3c2"],"san":"Qxc2#","piece":"q","tags":["capture"]}]},"vhard":{"w":[{"fen":"2r5/1p6/2p5/3Q2n1/2PRbkP1/4pppq/1R1PPn2/2K5 w - - 0 1","sol":["d5f5"],"san":"Qf5#","piece":"q","tags":["sacrifice"]},{"fen":"k4q2/6p1/pPR3p1/1P1B3r/8/p2P1n2/2PP4/3K3R w - - 0 1","sol":["c6c8"],"san":"Rc8#","piece":"r","tags":["sacrifice","double check","back rank"]},{"fen":"Nk6/pp2Pb1p/2nRr1nQ/3q2Pp/1pPpP1P1/2r1PpB1/5P2/KB6 w - - 0 1","sol":["d6d8"],"san":"Rd8#","piece":"r","tags":["sacrifice","double check","back rank"]},{"fen":"q4k2/2Rnbp1P/4p2b/1PN4P/2rP1N2/n5P1/p2P1p2/K7 w - - 0 1","sol":["h7h8q"],"san":"h8=Q#","piece":"p","tags":["promotion"]},{"fen":"2k2NRr/Ppppppb1/2P4P/1Pq1P3/Q4b2/r2p3n/1K3P2/8 w - - 0 1","sol":["a7a8r","a7a8q"],"san":"a8=R#","piece":"p","tags":["promotion"]},{"fen":"q6k/3PPQpp/1b1r1pp1/3bNpPR/1n1PR3/3P3P/1KP5/8 w - - 0 1","sol":["e5g6"],"san":"Nxg6#","piece":"n","tags":["sacrifice","capture"]},{"fen":"Q3r3/1P3b1P/N1k2N2/bppp2Pq/3nB2P/3P3P/K2B2pp/8 w - - 0 1","sol":["b7b8q"],"san":"b8=Q#","piece":"p","tags":["sacrifice","discovered check","promotion"]},{"fen":"2b4B/3bP1Pp/3p1kP1/Prp1Rpp1/n1r3q1/p6p/5K1N/3Q1B2 w - - 0 1","sol":["g7g8r","g7g8q"],"san":"g8=R#","piece":"p","tags":["discovered check","promotion"]},{"fen":"2qkrb2/P1pPp1N1/R2P4/Q1pnP3/p5b1/8/p7/2K5 w - - 0 1","sol":["d7e8q"],"san":"dxe8=Q#","piece":"p","tags":["promotion","capture"]},{"fen":"2bk3r/2pPNP1n/3p4/2r1pNQ1/3p4/nB4P1/8/K7 w - - 0 1","sol":["d7c8q"],"san":"dxc8=Q#","piece":"p","tags":["promotion","capture"]},{"fen":"2kBRN1r/1prpbN1P/PpP2P2/p7/p7/pbP3n1/2pQ4/K7 w - - 0 1","sol":["d8e7"],"san":"Bxe7#","piece":"b","tags":["discovered check","capture"]},{"fen":"2k5/PNBp4/P4rp1/2R2p2/2P1nR1P/1Prpb1Pp/6P1/4K3 w - - 0 1","sol":["a7a8r","a7a8q"],"san":"a8=R#","piece":"p","tags":["promotion"]},{"fen":"3Q4/kb2r1bp/1p4p1/Nn4pp/RP3P2/rnPR3P/1P5P/1K6 w - - 0 1","sol":["a5c6"],"san":"Nc6#","piece":"n","tags":["sacrifice","double check"]},{"fen":"3R2b1/p1kppp2/2pR3p/bnBPBP2/3P2q1/P5P1/1K3P1p/8 w - - 0 1","sol":["d6d7"],"san":"R6xd7#","piece":"r","tags":["double check","capture"]},{"fen":"2rk4/1PpnN1pR/4pB2/Rq2p2n/1PP4b/3PP3/7P/3K4 w - - 0 1","sol":["b7c8r","b7c8q"],"san":"bxc8=R#","piece":"p","tags":["promotion","capture"]},{"fen":"1B5Q/Pq1Pkr1b/3nppr1/2Ppp3/1P2Nn2/8/8/2K5 w - - 0 1","sol":["d7d8q"],"san":"d8=Q#","piece":"p","tags":["promotion"]},{"fen":"3Nnbkr/1q3pPp/1p3BR1/5PPP/2p1PP2/5n2/8/2K4B w - - 0 1","sol":["g7h8r","g7h8q"],"san":"gxh8=R#","piece":"p","tags":["double check","promotion","capture"]},{"fen":"R2B3k/p4Rrr/1PPP2pN/Pnq1Np2/b1b5/2p3PP/6K1/8 w - - 0 1","sol":["d8f6"],"san":"Bf6#","piece":"b","tags":["discovered check"]},{"fen":"R1n1N1b1/pk1p4/qbR2P2/rPr1P3/4BBp1/p4P2/1P3Pp1/1K6 w - - 0 1","sol":["c6c7"],"san":"Rc7#","piece":"r","tags":["sacrifice","double check"]},{"fen":"3k1NQ1/PP1pp2N/2n1p3/3P1B2/1r1Pp3/p1ppq1P1/1P6/5K2 w - - 0 1","sol":["f8e6"],"san":"Nxe6#","piece":"n","tags":["sacrifice","double check","capture"]},{"fen":"6k1/BP3R1b/3PBr1p/3P1np1/1P1n1P1p/2bp2P1/2P5/1K6 w - - 0 1","sol":["b7b8r","b7b8q"],"san":"b8=R#","piece":"p","tags":["promotion"]},{"fen":"BrkNQ3/pqp1n1p1/Rp1pn3/P4b2/1pP1B3/b7/7P/3K4 w - - 0 1","sol":["d8e6"],"san":"Nxe6#","piece":"n","tags":["discovered check","capture"]},{"fen":"3n4/pkp1n1pr/2R1B3/q1p1P3/Np4rp/3P1Qp1/2K2P2/8 w - - 0 1","sol":["c6b6"],"san":"Rb6#","piece":"r","tags":["sacrifice","double check"]},{"fen":"8/4p2P/P4rBk/1r2NQp1/q4Ppn/2P4b/2P3PN/2K5 w - - 0 1","sol":["h7h8q"],"san":"h8=Q#","piece":"p","tags":["promotion"]},{"fen":"5QNk/P1nPb3/6P1/2rpr2P/BNp2n1q/4p3/R7/1K6 w - - 0 1","sol":["g8e7"],"san":"Nxe7#","piece":"n","tags":["discovered check","capture"]},{"fen":"qk5r/pp6/nP1R3P/1P3p1b/p1NP4/2p2PQ1/5N1B/4K3 w - - 0 1","sol":["d6d8"],"san":"Rd8#","piece":"r","tags":["sacrifice","double check","back rank"]},{"fen":"3kNQ2/1Rbp4/1bp1pq2/prP1Ppn1/3P1R2/6P1/6P1/K1B5 w - - 0 1","sol":["e8f6"],"san":"Nxf6#","piece":"n","tags":["discovered check","capture"]},{"fen":"4q3/N1kp3p/bpbR1N1n/P1n1Br1p/Pp2pPB1/1p2PPP1/4P3/2K5 w - - 0 1","sol":["d6d7"],"san":"Rxd7#","piece":"r","tags":["sacrifice","double check","capture"]},{"fen":"5kn1/P4n1r/3Rppp1/b4N1P/1Bp3p1/5p2/2PB3K/8 w - - 0 1","sol":["d6d8"],"san":"Rd8#","piece":"r","tags":["sacrifice","double check","back rank"]},{"fen":"rk1r4/p1p5/QB1p4/b2R1Np1/pR1n1n2/3bPp2/5PpP/6K1 w - - 0 1","sol":["b6a7"],"san":"Bxa7#","piece":"b","tags":["sacrifice","double check","capture"]}],"b":[{"fen":"k7/p7/4pP2/1R1b4/4P3/2nP1QP1/2pbPP1q/1B3K1N b - - 0 1","sol":["c2c1r","c2c1q"],"san":"c1=R#","piece":"p","tags":["promotion"]},{"fen":"6k1/8/1b1Nb1p1/1P1n1R1n/4p2Q/1PPPBR2/qpKP4/7B b - - 0 1","sol":["b2b1r","b2b1q"],"san":"b1=R#","piece":"p","tags":["discovered check","promotion"]},{"fen":"4k3/3pn3/p2n4/Rb1p4/4P1b1/3r1Q2/5PP1/5KBB b - - 0 1","sol":["d3d1"],"san":"Rd1#","piece":"r","tags":["sacrifice","double check","back rank"]},{"fen":"3k4/PP6/1b6/4p1nP/1p4N1/1b2Q1p1/2PPN1p1/R2qrBKR b - - 0 1","sol":["g2f1q"],"san":"gxf1=Q#","piece":"p","tags":["promotion","capture"]},{"fen":"6k1/5pp1/6P1/5P2/p3q3/NP1n2pP/Pp1Rn3/BKQB4 b - - 0 1","sol":["b2c1r","b2c1q"],"san":"bxc1=R#","piece":"p","tags":["promotion","capture"]},{"fen":"2k5/1p6/P1P2P1R/r5p1/pPN2r2/1B1P1B1p/1pKb2n1/2Q5 b - - 0 1","sol":["b2c1q"],"san":"bxc1=Q#","piece":"p","tags":["promotion","capture"]},{"fen":"8/1p1k1rb1/1R1p2bR/P1p1Q1pq/5PPP/1P1PP1KB/2PB1r1p/1N6 b - - 0 1","sol":["h2h1n"],"san":"h1=N#","piece":"p","tags":["underpromotion"]},{"fen":"k3b3/5p2/pr6/3P4/3PQ1Nq/P2BPPn1/N1bPR1p1/4K3 b - - 0 1","sol":["g2g1q"],"san":"g1=Q#","piece":"p","tags":["promotion"]},{"fen":"3k4/4p2p/2b2Np1/Rq1p3P/P2NB3/p2p4/PPQ5/K2br1n1 b - - 0 1","sol":["d1c2"],"san":"Bxc2#","piece":"b","tags":["discovered check","capture"]},{"fen":"5k2/2rp4/1P1P2R1/pP1B4/P1Nppb2/p1QPNp2/PpKn1rR1/8 b - - 0 1","sol":["b2b1q"],"san":"b1=Q#","piece":"p","tags":["promotion"]},{"fen":"4k3/5p1p/n1PnP3/1Pb1B3/1p3Q1b/R2P2r1/2PRP3/1B1NK3 b - - 0 1","sol":["g3g1"],"san":"Rg1#","piece":"r","tags":["double check","back rank"]},{"fen":"4k3/8/b1n5/2R1PQp1/qR1p4/2P3p1/BKpp4/4n3 b - - 0 1","sol":["c2c1q"],"san":"c1=Q#","piece":"p","tags":["promotion"]},{"fen":"6k1/2p5/1PpP1p2/4N1r1/1P1r4/p1PpPbP1/PpQPn3/3KRB2 b - - 0 1","sol":["e2c3"],"san":"Nxc3#","piece":"n","tags":["sacrifice","double check","capture"]},{"fen":"4n3/4k2p/7B/1Pq1N1p1/3P4/2bP2p1/1PpB4/rNKR4 b - - 0 1","sol":["c2b1q"],"san":"cxb1=Q#","piece":"p","tags":["promotion","capture"]},{"fen":"7k/8/2p1P3/5n2/1Bbpp3/2PrPR2/p4PPP/1R3K1N b - - 0 1","sol":["d3d1"],"san":"Rd1#","piece":"r","tags":["sacrifice","double check","back rank"]},{"fen":"2k5/8/7r/p1p1pP2/2rR1pBp/2BpPPP1/2PQ1Kpq/8 b - - 0 1","sol":["g2g1r","g2g1q"],"san":"g1=R#","piece":"p","tags":["discovered check","promotion"]},{"fen":"2k5/p7/p3R3/2pn1b2/4b1pp/3RN1P1/P2pP1Pq/2BrQK2 b - - 0 1","sol":["d2e1q"],"san":"dxe1=Q#","piece":"p","tags":["promotion","capture"]},{"fen":"6kn/6p1/8/P1P5/4bbBP/3nRr1P/1P2pPKp/5B2 b - - 0 1","sol":["f3f2"],"san":"Rxf2#","piece":"r","tags":["double check","capture"]},{"fen":"8/1kr1p3/4R2P/2bPpr2/3p4/p2PbpB1/1PPnp1P1/NQKR4 b - - 0 1","sol":["d2b3"],"san":"Nb3#","piece":"n","tags":["sacrifice","double check"]},{"fen":"8/3pk3/3pB1p1/P2n1P1P/N2b1R1N/pppq1PP1/3rnpPB/4QK2 b - - 0 1","sol":["e2g3"],"san":"Nxg3#","piece":"n","tags":["sacrifice","double check","capture"]},{"fen":"6k1/1p3p2/p3p2b/4Np2/2P5/B1RNr1p1/q1P2P1p/bBK1Qn2 b - - 0 1","sol":["e3e1"],"san":"Rxe1#","piece":"r","tags":["double check","capture","back rank"]},{"fen":"3k4/3pn3/1RP1PpQ1/4B1PP/2p1rb1K/6r1/P3n3/8 b - - 0 1","sol":["f4g5"],"san":"Bxg5#","piece":"b","tags":["sacrifice","double check","capture"]},{"fen":"8/1k6/3P2Pp/1pp1B2p/B3p1PR/1P2p2q/2RQPP2/r1b1K1n1 b - - 0 1","sol":["c1d2"],"san":"Bxd2#","piece":"b","tags":["double check","capture"]},{"fen":"7k/4p3/Qp2Pb2/2pP2P1/1R4P1/pPr5/P3rpp1/K1N5 b - - 0 1","sol":["c3c1"],"san":"Rxc1#","piece":"r","tags":["double check","capture","back rank"]},{"fen":"4k3/8/1N6/1pbP4/3qN1p1/6p1/QP2R1P1/K1brR3 b - - 0 1","sol":["c1b2"],"san":"Bxb2#","piece":"b","tags":["sacrifice","double check","capture"]},{"fen":"7k/8/3P3P/1P1p1P2/3n3B/1p2b1Pp/2PrpbN1/NRKRn3 b - - 0 1","sol":["d2c2"],"san":"Rxc2#","piece":"r","tags":["sacrifice","double check","capture"]},{"fen":"1k6/1pp2r2/3p2p1/p7/5P2/P1RB1pPp/P3P1PR/3rbKN1 b - - 0 1","sol":["e1g3"],"san":"Bxg3#","piece":"b","tags":["discovered check","capture"]},{"fen":"8/6pk/1q1n1Pp1/pp4PN/6pb/4nBP1/3RBK1N/3R2r1 b - - 0 1","sol":["e3d1"],"san":"Nxd1#","piece":"n","tags":["double check","capture"]},{"fen":"8/k7/5P2/B1p2P2/3p1nPb/2pPP1PP/3qQKbR/6r1 b - - 0 1","sol":["g1f1"],"san":"Rf1#","piece":"r","tags":["sacrifice"]},{"fen":"1k6/1p5p/1Pn3B1/2p1p3/bp1P4/1rQR4/1PKPNP1N/4q3 b - - 0 1","sol":["b3c3"],"san":"Rxc3#","piece":"r","tags":["double check","capture"]}]}};
+const $ = id => document.getElementById(id);
+const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const COLOR = { w: 'White', b: 'Black' };
+
+// ---------- state ----------
+let store = {};
+try { store = JSON.parse(localStorage.getItem('mate1') || '{}') || {}; } catch (e) { store = {}; }
+const save = () => { try { localStorage.setItem('mate1', JSON.stringify(store)); } catch (e) {} };
+store.solved = store.solved || {};
+const hot = window.claude && window.claude.hot;
+const boot = d => start(Object.assign({ side: store.side || 'w', level: store.level || 'basic', idx: store.idx || {} }, d || {}));
+let S;
+function start(init) {
+  S = { side: init.side, level: init.level, idx: init.idx || {}, game: null, puzzle: null, sel: null, busy: false, done: false, hint: 0, tries: 0 };
+  if (hot && hot.snapshot) hot.snapshot(() => ({ side: S.side, level: S.level, idx: S.idx }));
+  init3D();
+  bindUI();
+  loadPuzzle();
+}
+
+// ---------- 3D ----------
+let renderer, scene, camera, controls, boardMat, pieceGroup, hlGroup, ray = new THREE.Raycaster(), tweens = [];
+const MAT = {};
+const pos = sq => new THREE.Vector3(sq.charCodeAt(0) - 97 - 3.5, 0, 3.5 - (+sq[1] - 1));
+const sqAt = p => { const f = Math.floor(p.x + 4), r = Math.floor(4 - p.z); return f >= 0 && f < 8 && r >= 0 && r < 8 ? 'abcdefgh'[f] + (r + 1) : null; };
+
+function woodCanvas(w, h, base, line, n, seed) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, w, h);
+  let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < n; i++) {
+    x.strokeStyle = line; x.globalAlpha = .04 + r() * .1; x.lineWidth = .6 + r() * 2.2;
+    const y0 = r() * h, a = 2 + r() * 6, k = .004 + r() * .01;
+    x.beginPath(); for (let px = 0; px <= w; px += 8) x.lineTo(px, y0 + Math.sin(px * k + i) * a); x.stroke();
+  }
+  x.globalAlpha = 1; return c;
+}
+
+function drawBoard(flip) {
+  const U = 128, B = 64, N = U * 8 + B * 2;
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  x.drawImage(woodCanvas(N, N, '#3a2417', '#120a05', 260, 7), 0, 0);
+  const light = woodCanvas(U, U * 8, '#e6cfa3', '#8f6a3a', 70, 11), dark = woodCanvas(U, U * 8, '#7e4e2c', '#2b160a', 70, 23);
+  for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+    const isDark = (f + r) % 2 === 0, src = isDark ? dark : light;
+    x.save(); x.translate(B + f * U + U / 2, B + (7 - r) * U + U / 2); x.rotate(((f * 7 + r * 3) % 2) * Math.PI / 2);
+    x.drawImage(src, 0, ((f * 3 + r * 5) % 7) * U, U, U, -U / 2, -U / 2, U, U); x.restore();
+  }
+  x.strokeStyle = '#c9a050'; x.lineWidth = 3; x.strokeRect(B - 6, B - 6, U * 8 + 12, U * 8 + 12);
+  x.fillStyle = '#d6aa55'; x.font = '600 30px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const txt = (t, px, py) => { x.save(); x.translate(px, py); if (flip) x.rotate(Math.PI); x.fillText(t, 0, 0); x.restore(); };
+  for (let i = 0; i < 8; i++) {
+    txt('abcdefgh'[i], B + i * U + U / 2, flip ? B / 2 - 2 : N - B / 2 + 2);
+    txt(String(8 - i), flip ? N - B / 2 : B / 2, B + i * U + U / 2);
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (boardMat.map) boardMat.map.dispose(); boardMat.map = t; boardMat.needsUpdate = true;
+}
+
+function lathe(pts, seg = 48) { return new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg); }
+const BASE = [[0, 0], [.37, 0], [.38, .02], [.38, .06], [.35, .09], [.31, .1], [.31, .13], [.27, .16]];
+function arc(cx, cy, r, a0, a1, n = 10) { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return o; }
+const GEO = {};
+function buildGeos() {
+  GEO.p = [lathe([...BASE, [.2, .2], [.15, .3], [.12, .42], [.2, .46], [.2, .49], [.11, .51], ...arc(0, .62, .13, -Math.PI / 2 + .45, Math.PI / 2)])];
+  GEO.r = [lathe([...BASE, [.24, .2], [.21, .4], [.21, .56], [.27, .6], [.29, .64], [.29, .8], [.2, .8], [.2, .72], [0, .72]])];
+  const merl = new THREE.BoxGeometry(.1, .1, .12);
+  for (let i = 0; i < 6; i++) { const g = merl.clone(); const a = i / 6 * Math.PI * 2; g.rotateY(-a); g.translate(Math.cos(a) * .245, .85, Math.sin(a) * .245); GEO.r.push(g); }
+  GEO.b = [lathe([...BASE, [.2, .2], [.14, .36], [.11, .56], [.2, .6], [.2, .63], [.12, .66], [.15, .72], [.16, .8], [.13, .9], [.07, .97], [.04, 1]]), new THREE.SphereGeometry(.05, 16, 12).translate(0, 1.03, 0)];
+  GEO.q = [lathe([...BASE, [.22, .2], [.15, .4], [.11, .7], [.22, .74], [.22, .77], [.13, .8], [.15, .86], [.22, 1.04], [.18, 1.06], [.1, 1.02], [0, 1.02]]), new THREE.SphereGeometry(.07, 16, 12).translate(0, 1.1, 0)];
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; GEO.q.push(new THREE.SphereGeometry(.035, 10, 8).translate(Math.cos(a) * .2, 1.06, Math.sin(a) * .2)); }
+  GEO.k = [lathe([...BASE, [.23, .2], [.16, .42], [.12, .78], [.23, .82], [.23, .86], [.14, .88], [.17, .94], [.2, 1.1], [.12, 1.13], [0, 1.13]]), new THREE.BoxGeometry(.07, .26, .07).translate(0, 1.24, 0), new THREE.BoxGeometry(.2, .07, .07).translate(0, 1.26, 0)];
+  const s = new THREE.Shape();
+  const hp = [[-.24, 0], [.24, 0], [.22, .14], [.08, .28], [.16, .4], [.33, .47], [.37, .55], [.32, .63], [.16, .72], [.06, .84], [.02, .93], [-.04, .86], [-.12, .82], [-.22, .66], [-.27, .44], [-.26, .2]];
+  s.moveTo(...hp[0]); hp.slice(1).forEach(p => s.lineTo(...p)); s.closePath();
+  const head = new THREE.ExtrudeGeometry(s, { depth: .2, bevelEnabled: true, bevelThickness: .05, bevelSize: .04, bevelSegments: 4, steps: 1, curveSegments: 6 });
+  head.translate(0, .16, -.1);
+  GEO.n = [lathe([...BASE, [.25, .2], [0, .2]]), head];
+}
+function makePiece(t, c) {
+  const g = new THREE.Group();
+  for (const geo of GEO[t]) { const m = new THREE.Mesh(geo, MAT[c]); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+  if (t === 'n') g.children[1].rotation.y = c === 'w' ? -.35 : Math.PI - .35;
+  g.userData = { type: t, color: c };
+  return g;
+}
+
+function init3D() {
+  const stage = $('stage');
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false; controls.enableDamping = true; controls.minDistance = 8; controls.maxDistance = 30;
+  controls.minPolarAngle = .15; controls.maxPolarAngle = 1.2;
+
+  // environment for reflections: a dim room with two softboxes
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({ color: 0x2a2018, side: THREE.BackSide })));
+  const box = (x, y, z, w, h, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k * .95, k * .85), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  box(-6, 10, 4, 8, 4, 2.6); box(7, 8, -5, 6, 3, 1.4); box(0, 4, 12, 12, 2, .6);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, .04).texture;
+
+  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1a120c, .35));
+  const key = new THREE.DirectionalLight(0xffe7c4, 1.6); key.position.set(-5, 12, 6); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); key.shadow.bias = -.0004; key.shadow.radius = 4;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xb9c8ff, .35); rim.position.set(6, 6, -8); scene.add(rim);
+
+  MAT.w = new THREE.MeshPhysicalMaterial({ color: 0xe6d6b4, roughness: .38, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .7 });
+  MAT.b = new THREE.MeshPhysicalMaterial({ color: 0x150f0c, roughness: .3, clearcoat: .9, clearcoatRoughness: .15, envMapIntensity: .9 });
+  boardMat = new THREE.MeshStandardMaterial({ roughness: .45, metalness: 0, envMapIntensity: .6 });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), boardMat); top.rotation.x = -Math.PI / 2; top.receiveShadow = true; scene.add(top);
+  const sideTex = new THREE.CanvasTexture(woodCanvas(512, 64, '#2f1d12', '#0c0603', 40, 5)); sideTex.encoding = THREE.sRGBEncoding;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(9, .42, 9), new THREE.MeshStandardMaterial({ map: sideTex, roughness: .5 }));
+  body.position.y = -.211; body.castShadow = true; body.receiveShadow = true; scene.add(body);
+  const table = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x0a1811, roughness: 1, envMapIntensity: .05 }));
+  table.rotation.x = -Math.PI / 2; table.position.y = -.42; table.receiveShadow = true; scene.add(table);
+  scene.fog = new THREE.Fog(0x16110d, 13, 30); scene.background = new THREE.Color(0x16110d);
+
+  pieceGroup = new THREE.Group(); scene.add(pieceGroup);
+  hlGroup = new THREE.Group(); scene.add(hlGroup);
+  buildGeos();
+  const ro = new ResizeObserver(resize); ro.observe(stage);
+  resize();
+  $('loading').remove();
+  renderer.setAnimationLoop(loop);
+
+  let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) pick(e); down = null; });
+}
+function resize() {
+  const st = $('stage'), w = st.clientWidth, h = st.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (S && camera.position.lengthSq() > 0) { const dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(controls.target).addScaledVector(dir, fitDist()); }
+}
+function fitDist() { const hf = Math.atan(Math.tan(19 * Math.PI / 180) * (camera.aspect || 1)); return Math.max(13.2, 5.1 / Math.tan(hf)); }
+function resetView(instant) {
+  const d = fitDist();
+  const z = S.side === 'w' ? 1 : -1, to = new THREE.Vector3(0, d * .78, z * d * .62);
+  controls.target.set(0, -.3, 0);
+  if (instant) { camera.position.copy(to); controls.update(); return; }
+  const from = camera.position.clone();
+  tween(600, k => camera.position.lerpVectors(from, to, k));
+}
+function tween(ms, fn, done) { tweens.push({ t0: performance.now(), ms, fn, done }); }
+function loop(now) {
+  for (const tw of tweens.slice()) {
+    let k = Math.min(1, (now - tw.t0) / tw.ms); const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    tw.fn(e); if (k >= 1) { tweens.splice(tweens.indexOf(tw), 1); tw.done && tw.done(); }
+  }
+  const pulse = .5 + .5 * Math.sin(now / 260);
+  hlGroup.children.forEach(m => { if (m.userData.pulse) m.material.opacity = .25 + .45 * pulse; });
+  controls.update(); renderer.render(scene, camera);
+}
+
+// ---------- board state ----------
+const pieceAt = {};
+function placePieces() {
+  pieceGroup.clear(); for (const k in pieceAt) delete pieceAt[k];
+  const b = S.game.board();
+  b.forEach((row, ri) => row.forEach((p, fi) => {
+    if (!p) return; const sq = 'abcdefgh'[fi] + (8 - ri);
+    const g = makePiece(p.type, p.color); g.position.copy(pos(sq)); g.userData.sq = sq;
+    pieceGroup.add(g); pieceAt[sq] = g;
+  }));
+}
+function mark(sq, color, opts = {}) {
+  const geo = opts.ring ? new THREE.RingGeometry(.36, .46, 40) : opts.dot ? new THREE.CircleGeometry(.14, 28) : new THREE.PlaneGeometry(.98, .98);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opts.op || .5, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2; m.position.copy(pos(sq)); m.position.y = .004 + (opts.lift || 0); m.userData.pulse = !!opts.pulse; m.renderOrder = 2;
+  hlGroup.add(m);
+}
+function arrow(from, to, color) {
+  const a = pos(from), b = pos(to), d = b.clone().sub(a), len = d.length();
+  const sh = new THREE.Shape(), w = .12, hw = .3, hl = .4, L = len - .18;
+  sh.moveTo(0, -w); sh.lineTo(L - hl, -w); sh.lineTo(L - hl, -hw); sh.lineTo(L, 0); sh.lineTo(L - hl, hw); sh.lineTo(L - hl, w); sh.lineTo(0, w); sh.closePath();
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .92, depthWrite: false, depthTest: false, toneMapped: false }));
+  m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.rotation.y = Math.atan2(-d.z, d.x);
+  m.position.copy(a); m.position.y = .03; m.renderOrder = 5; hlGroup.add(m);
+}
+function refreshMarks() {
+  hlGroup.clear();
+  if (S.refute) {
+    const R = S.refute;
+    mark(R.move[0], 0xd6aa55, { op: .35 }); mark(R.move[1], 0xd6aa55, { op: .5 });
+    if (R.king && !R.reply) mark(R.king, 0xff3b2f, { op: .5 });
+    for (const q of R.escapes) { mark(q, 0xff8a1f, { op: .55, pulse: true }); mark(q, 0xff8a1f, { ring: true, op: 1, lift: .002 }); }
+    for (const c of R.others) arrow(c[0], c[1], 0xffb020);
+    if (R.reply) arrow(R.reply[0], R.reply[1], 0xff3b2f);
+    return;
+  }
+  if (S.last) { mark(S.last[0], 0xd6aa55, { op: .32 }); mark(S.last[1], 0xd6aa55, { op: .42 }); }
+  if (S.hint >= 2 && !S.done) { const h = S.puzzle.sol[0].slice(0, 2); mark(h, 0x5aa8ff, { pulse: true }); mark(h, 0x9fd0ff, { ring: true, op: .9, lift: .002 }); }
+  if (S.mateSq) mark(S.mateSq, 0xff3b2f, { op: .6, pulse: true });
+  if (S.sel) {
+    mark(S.sel, 0x79d48a, { op: .65 });
+    for (const m of S.game.moves({ square: S.sel, verbose: true })) mark(m.to, 0x79d48a, m.captured ? { ring: true, op: .75, lift: .001 } : { dot: true, op: .75, lift: .001 });
+  }
+}
+
+// ---------- puzzle flow ----------
+const list = () => PUZZLES[S.level][S.side];
+const pid = p => S.level + ':' + p.fen.split(' ')[0];
+function loadPuzzle(keepView) {
+  const L = list(), i = (S.idx[S.level + S.side] || 0) % L.length;
+  S.puzzle = L[i]; S.game = new Chess(S.puzzle.fen); S.sel = null; S.done = false; S.hint = 0; S.tries = 0; S.last = null; S.mateSq = null; S.busy = false; S.refute = null;
+  tweens = tweens.filter(t => t.camera);
+  store.side = S.side; store.level = S.level; store.idx = S.idx; save();
+  drawBoard(S.side === 'b'); placePieces(); refreshMarks();
+  if (!keepView) resetView(true);
+  $('who').textContent = COLOR[S.side] + ' to move';
+  $('task').textContent = 'Find the one move that checkmates.';
+  setMsg('Tap a piece, then tap where it should go.');
+  $('num').textContent = i + 1; $('tot').textContent = L.length;
+  $('hintBtn').disabled = $('solBtn').disabled = false; $('hintBtn').textContent = 'Hint';
+  syncUI();
+}
+function setMsg(t, cls) { const m = $('msg'); m.textContent = t; m.className = 'msg' + (cls ? ' ' + cls : ''); }
+let bannerT;
+function banner(t, cls) { const b = $('banner'); b.textContent = t; b.className = 'banner ' + (cls || ''); b.style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => b.style.opacity = 0, 2200); }
+function syncUI() {
+  document.querySelectorAll('#sidePick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.side));
+  document.querySelectorAll('#levelPick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.level));
+  const L = list(), cur = (S.idx[S.level + S.side] || 0) % L.length;
+  $('dots').innerHTML = L.map((p, i) => `<i data-i="${i}" title="Puzzle ${i + 1}" class="${store.solved[pid(p)] ? 'done' : ''} ${i === cur ? 'cur' : ''}"></i>`).join('');
+  $('solved').textContent = L.filter(p => store.solved[pid(p)]).length + ' / ' + L.length;
+}
+
+function pick(e) {
+  if (S.refute && !S.busy) return undoRefute();
+  if (S.busy || S.done) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, camera);
+  let sq = null;
+  const hit = ray.intersectObjects(pieceGroup.children, true)[0];
+  if (hit) { let o = hit.object; while (o && !o.userData.sq) o = o.parent; sq = o && o.userData.sq; }
+  if (!sq) { const p = new THREE.Vector3(); if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) sq = sqAt(p); }
+  if (!sq) return;
+  const p = S.game.get(sq);
+  if (S.sel && S.sel !== sq) {
+    const mv = S.game.moves({ square: S.sel, verbose: true }).filter(m => m.to === sq);
+    if (mv.length) { if (mv.some(m => m.promotion)) askPromo(S.sel, sq); else tryMove(S.sel, sq); return; }
+  }
+  if (p && p.color === S.side) { S.sel = S.sel === sq ? null : sq; refreshMarks(); }
+  else if (S.sel) { S.sel = null; refreshMarks(); }
+}
+function askPromo(from, to) {
+  const g = { w: { q: '♕', r: '♖', b: '♗', n: '♘' }, b: { q: '♛', r: '♜', b: '♝', n: '♞' } }[S.side];
+  $('promoRow').innerHTML = Object.keys(g).map(k => `<button data-p="${k}" aria-label="${NAMES[k]}">${g[k]}</button>`).join('');
+  $('promo').hidden = false;
+  $('promoRow').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('promo').hidden = true; tryMove(from, to, b.dataset.p); };
+}
+
+function animateMove(mv, done) {
+  const g = pieceAt[mv.from], to = pos(mv.to), from = g.position.clone();
+  let capSq = mv.captured ? (mv.flags.includes('e') ? mv.to[0] + mv.from[1] : mv.to) : null;
+  const cap = capSq && pieceAt[capSq];
+  delete pieceAt[mv.from]; pieceAt[mv.to] = g; g.userData.sq = mv.to;
+  const h = mv.piece === 'n' ? .9 : .35;
+  S.busy = true;
+  tween(420, k => { g.position.lerpVectors(from, to, k); g.position.y = Math.sin(k * Math.PI) * h; }, () => {
+    if (cap && cap !== g) { cap.userData.removed = true; tween(260, k => { cap.position.y = -k * .9; cap.scale.setScalar(1 - k * .6); }, () => pieceGroup.remove(cap)); }
+    if (mv.promotion) { pieceGroup.remove(g); const ng = makePiece(mv.promotion, mv.color); ng.position.copy(to); ng.userData.sq = mv.to; pieceGroup.add(ng); pieceAt[mv.to] = ng; }
+    S.busy = false; done && done();
+  });
+}
+function kingSq(color) { const b = S.game.board(); for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const p = b[r][f]; if (p && p.type === 'k' && p.color === color) return 'abcdefgh'[f] + (8 - r); } }
+
+function tryMove(from, to, promo) {
+  const mv = S.game.move({ from, to, promotion: promo || 'q' });
+  if (!mv) return;
+  S.sel = null; S.last = [from, to]; refreshMarks();
+  const key = from + to + (mv.promotion || '');
+  const mate = S.game.in_checkmate();
+  animateMove(mv, () => {
+    if (mate) return win(mv, false);
+    S.tries++;
+    refute(mv);
+  });
+}
+function sqName(sq) { const p = S.game.get(sq); return p ? `the ${NAMES[p.type]} on ${sq}` : sq; }
+function joinOr(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1]; }
+function refute(mv) {
+  const them = COLOR[S.game.turn()], replies = S.game.moves({ verbose: true }), ks = kingSq(S.game.turn());
+  S.refute = { move: [mv.from, mv.to], king: ks, escapes: [], others: [], reply: null };
+  let why, reply = null;
+  if (S.game.in_check()) {
+    const kingMoves = replies.filter(m => m.piece === 'k'), caps = replies.filter(m => m.piece !== 'k' && m.captured), blocks = replies.filter(m => m.piece !== 'k' && !m.captured);
+    S.refute.escapes = [...new Set(kingMoves.map(m => m.to))];
+    const ways = [];
+    if (kingMoves.length) {
+      const steps = [...new Set(kingMoves.filter(m => !m.captured).map(m => m.to))], takes = kingMoves.filter(m => m.captured).map(m => `take your ${NAMES[m.captured]} on ${m.to}`);
+      ways.push('the king can ' + joinOr((steps.length ? [`step to ${joinOr(steps)}`] : []).concat(takes)));
+    }
+    if (caps.length) ways.push(caps.map(m => `${sqName(m.from)} can take your ${NAMES[m.captured]}`).filter((v, i, a) => a.indexOf(v) === i).join(', '));
+    if (blocks.length) ways.push(`${joinOr([...new Set(blocks.map(m => sqName(m.from)))])} can block on ${joinOr([...new Set(blocks.map(m => m.to))])}`);
+    reply = caps.find(m => m.captured !== 'p') || caps[0] || kingMoves[0] || blocks[0];
+    S.refute.others = caps.concat(blocks).filter(m => m !== reply).slice(0, 6).map(m => [m.from, m.to]);
+    why = `${mv.san} is check, but ${them} gets out: ${joinOr(ways)}.`;
+  } else if (S.game.in_stalemate()) {
+    why = `${mv.san} leaves ${them} with no legal moves while the king is not attacked. That's stalemate, a draw, not checkmate.`;
+  } else {
+    S.refute.escapes = [];
+    why = `${mv.san} doesn't attack the king at all, so ${them} is free to play on.`;
+    reply = replies.find(m => m.captured) || replies.find(m => m.piece === 'k') || replies[0];
+  }
+  refreshMarks(); banner('Not mate', 'bad');
+  setMsg(why + ' Tap the board to try again.', 'bad');
+  if (!reply) { S.busy = false; return; }
+  setTimeout(() => {
+    if (!S.refute) return;
+    const r = S.game.move(reply.san); S.refute.reply = [r.from, r.to]; refreshMarks();
+    animateMove(r, () => { setMsg(why + ` ${them} plays ${r.san}. Tap the board to try again.`, 'bad'); });
+  }, 1100);
+}
+function undoRefute() {
+  if (!S.refute) return;
+  if (S.refute.reply) S.game.undo();
+  S.game.undo(); S.refute = null; S.last = null; S.busy = false;
+  placePieces(); refreshMarks(); setMsg('Your turn again. Find the mate.');
+}
+function win(mv, shown) {
+  S.done = true;
+  const ks = kingSq(S.game.turn()); S.mateSq = ks; refreshMarks();
+  const k = pieceAt[ks];
+  if (k) { const dir = S.side === 'w' ? -1 : 1, ax = Math.random() < .5 ? 'x' : 'z'; tween(900, e => { k.rotation[ax] = dir * e * 1.35 * (ax === 'z' ? 1 : -1) ; k.position.y = Math.sin(e * 1.35) * .3; }); }
+  if (shown) { setMsg(`The answer was ${mv.san}. Have another go at the next one.`); banner(mv.san + ' is mate'); }
+  else {
+    store.solved[pid(S.puzzle)] = 1; save();
+    setMsg(S.tries ? `Checkmate with ${mv.san}! Solved after ${S.tries + 1} tries.` : `Checkmate with ${mv.san}! First try.`, 'good');
+    banner('Checkmate!', 'good');
+  }
+  $('hintBtn').disabled = $('solBtn').disabled = true;
+  syncUI();
+}
+function hintText(p) {
+  const t = p.tags, nm = NAMES[p.piece];
+  if (t.includes('smothered')) return 'The king is boxed in by its own pieces. Which piece can jump in?';
+  if (t.includes('double check')) return 'Find a move that gives check with two pieces at once.';
+  if (t.includes('discovered check')) return 'Move one piece out of the way to uncover a check from another.';
+  if (t.includes('underpromotion')) return 'A pawn can promote, but a queen is not the right choice here.';
+  if (t.includes('promotion')) return 'One of your pawns is ready to become something bigger.';
+  if (t.includes('back rank')) return `The king is trapped on its back row. Use your ${nm}.`;
+  if (t.includes('sacrifice')) return `Your ${nm} can land on a guarded square and still win: the defender can't take it.`;
+  return `The mating move is made by your ${nm}.`;
+}
+
+function bindUI() {
+  $('sidePick').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.side) return; S.side = b.dataset.v; loadPuzzle(true); resetView(); };
+  $('levelPick').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.level) return; S.level = b.dataset.v; loadPuzzle(true); };
+  $('nextBtn').onclick = () => { const k = S.level + S.side; S.idx[k] = ((S.idx[k] || 0) + 1) % list().length; loadPuzzle(true); };
+  $('retryBtn').onclick = () => loadPuzzle(true);
+  $('viewBtn').onclick = () => resetView();
+  $('dots').onclick = e => { const d = e.target.closest('i'); if (!d) return; S.idx[S.level + S.side] = +d.dataset.i; loadPuzzle(true); };
+  $('hintBtn').onclick = () => {
+    if (S.done || S.busy) return; undoRefute(); S.hint++;
+    if (S.hint === 1) { setMsg('Hint: ' + hintText(S.puzzle)); $('hintBtn').textContent = 'Bigger hint'; }
+    else { setMsg(`The ${NAMES[S.puzzle.piece]} glowing blue on ${S.puzzle.sol[0].slice(0, 2)} makes the mate.`); $('hintBtn').disabled = true; refreshMarks(); }
+  };
+  $('solBtn').onclick = () => {
+    if (S.busy) return; undoRefute(); if (S.done) return;
+    const s = S.puzzle.sol[0], mv = S.game.move({ from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] });
+    S.sel = null; S.last = [mv.from, mv.to]; refreshMarks();
+    animateMove(mv, () => win(mv, true));
+  };
+  addEventListener('keydown', e => { if (e.key === 'n' && !e.target.closest('input')) $('nextBtn').click(); });
+}
+
+if (!window.THREE || !window.Chess || !THREE.OrbitControls) { $('loading').textContent = 'Could not load the 3D engine. Check your connection and reload.'; }
+else hot && hot.ready ? hot.ready(boot) : boot(hot && hot.data);
+}
+</script>
