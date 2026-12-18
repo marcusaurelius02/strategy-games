@@ -94,6 +94,8 @@ a{color:var(--acc);font-weight:700}
 .tbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:center;margin-bottom:12px;font-size:14px}
 .tinfo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.tinfo b{font:700 17px Domine,serif}.tinfo small{color:var(--mute)}
 .badtxt{color:var(--bad)}
+.peeked .cards{outline:2px dashed var(--gold);outline-offset:3px;border-radius:6px}
+button[data-peek][aria-pressed=true]{border-color:var(--gold);background:light-dark(#fff6dc,#2c2614)}
 button[aria-pressed=true].sm{border-color:var(--acc)}
 .mrow{justify-content:center;margin-top:8px}
 .verdict-line{font-weight:800;padding:6px 10px;border-radius:8px}.verdict-line.good{background:var(--goodbg);color:var(--good)}.verdict-line.bad{background:var(--badbg);color:var(--bad)}
@@ -451,12 +453,12 @@ function renderTbar(){const left=G.players.filter(p=>!p.out).length,tour=G.type=
  $('#tbar').innerHTML=`<div class="tinfo"><b>${tour?'Tournament':'Cash table'}</b><span>${DIFF[G.diff].t} opponents</span><span>Hand ${G.hands}</span>
   <span>Blinds ${SB}/${BB}${tour&&!G.end&&G.level<LEVELS.length-1?` <small>(up in ${plural(nx,'hand')})</small>`:''}</span>${tour?`<span>${left} left</span>`:''}
   <span class="${SESS.mist?'badtxt':''}">Mistakes this session: ${SESS.mist} of ${plural(SESS.dec,'decision')}</span></div>
-  <div class="row"><button class="sm" data-odds="1" aria-pressed="${PREF.odds}">Odds: ${PREF.odds?'on':'off'}</button><button class="sm" data-setup="1">New game</button></div>`}
+  <div class="row"><button class="sm" data-odds="1" aria-pressed="${PREF.odds}">Odds: ${PREF.odds?'on':'off'}</button><button class="sm" data-peek="1" aria-pressed="${!!G.peek}">${G.peek?'Hide their cards':'Show their cards'}</button><button class="sm" data-setup="1">New game</button></div>`}
 function renderFelt(){const ps=G.players,me=ps[0];
  const myAll=me.hole.concat(G.board),myBest=G.board.length>=3&&!me.folded?best5(myAll):[];
  const winBest=G.win?G.win.best:null,hiSet=winBest||myBest;
- const seats=ps.map((p,i)=>{const show=p.you||(G.reveal&&live(p));
-  return `<div class="seat s-${AREA[i]} ${G.toAct===i&&!G.done?'turn':''} ${p.folded&&!p.out?'folded':''} ${p.out?'out':''}">
+ const seats=ps.map((p,i)=>{const show=p.you||(G.reveal&&live(p))||(G.peek&&!p.out),peek=show&&!p.you&&!(G.reveal&&live(p));
+  return `<div class="seat s-${AREA[i]} ${peek?'peeked':''} ${G.toAct===i&&!G.done?'turn':''} ${p.folded&&!p.out?'folded':''} ${p.out?'out':''}">
   <div class="tags">${i===G.dealer?'<span class="tag d" title="Dealer button">D</span>':''}${i===G.sb&&!G.done?'<span class="tag" title="Small blind">SB</span>':''}${i===G.bb&&!G.done?'<span class="tag" title="Big blind">BB</span>':''}</div>
   <div class="bub">${p.out?'Out of chips':p.last}</div>
   ${p.hole.length?(show?cards(p.hole,{hiSet:p.you?(winBest&&G.win!==me?[]:myBest):G.win===p?winBest:[]}):cards(p.hole,{back:1})):''}
@@ -593,6 +595,7 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.new)newGame();
  if(d.setup){clearTimeout(G.timer);G=null;showView();return}
  if(d.odds){PREF.odds=!PREF.odds;savePref();render()}
+ if(d.peek){G.peek=!G.peek;render()}
  if(d.review)openReview();
  if(d.rvclose){G.reviewing=false;render()}
  if(d.rv){G.rv+=+d.rv;render()}
