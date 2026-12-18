@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>First Hand</title>
+<title>First Hand: Lessons</title>
+<meta name="claude:search" content="Beginner lessons for Texas Hold'em poker: card ranks, hand rankings, betting, positions, starting hands, pot odds and reading the board, each with a short quiz. Includes a practice table where a coach advises every move.">
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: a patient card-room teacher, plain words, never rushed.
@@ -24,6 +25,7 @@ p{margin:0 0 12px;max-width:68ch}
 .head{background:linear-gradient(180deg,#1d6a45,#14523a);color:#f4f7f3;padding:18px max(4vw,14px) 0}
 .head .in,.wrap{max-width:1240px;margin:0 auto}
 .head p{color:#cfe3d6;margin:4px 0 14px}
+.hlink{color:#ffe08a;font-weight:800}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tabs button{border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.12);color:#f4f7f3;min-height:46px;padding:0 18px;font:800 16px "Nunito Sans",sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
@@ -122,12 +124,11 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 </head>
 <body>
 <header class="head"><div class="in">
- <h1>First Hand</h1>
- <p>Learn Texas Hold'em from zero. Read the short lessons, practise with a coach at your side, then play on your own.</p>
+ <h1>First Hand: Lessons</h1>
+ <p>Learn Texas Hold'em from zero. Read the short lessons and practise with a coach at your side. When you are ready, play real games in <a class="hlink" href="play.html">First Hand: Play</a>.</p>
  <nav class="tabs" role="tablist">
   <button role="tab" data-mode="learn" aria-selected="true">Learn</button>
   <button role="tab" data-mode="guided" aria-selected="false">Practise with a coach</button>
-  <button role="tab" data-mode="free" aria-selected="false">Play</button>
  </nav>
 </div></header>
 <main class="wrap">
@@ -143,6 +144,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
   <aside class="side">
    <div class="panel coach" id="coach"></div>
    <div class="panel"><h3 style="margin-top:0">What happened</h3><ol class="log" id="log"></ol></div>
+   <p class="mute" style="font-size:14px;margin:0 4px">Ready to play without the coach? Open <a href="play.html" style="color:var(--acc);font-weight:700">First Hand: Play</a> for real games, tournaments, hand reviews and saved stats.</p>
   </aside>
  </section>
 </main>

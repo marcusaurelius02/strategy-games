@@ -9,5 +9,5 @@ Every game runs in the browser with nothing to install. Each folder has a README
 - [Supply Lines](supply-lines/): grid war game where cutting the enemy's supply roads matters more than fighting.
 - [Five Villages](five-villages/): split your soldiers across five villages each round to outguess the computer.
 - [Ration](ration/): 20-day winter survival game about choices with delayed costs.
-- [First Hand](poker/): Texas Hold'em for complete beginners, with lessons, a coach and a free-play table.
+- [First Hand](poker/): Texas Hold'em for complete beginners. `index.html` has the lessons and a coached practice table; `play.html` has real games, tournaments, live odds, hand reviews and saved stats.
 - [Chess puzzles (3D)](chess-puzzles/): mate-in-one and mate-in-two puzzle games that run in the browser.
