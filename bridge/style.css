@@ -1,0 +1,108 @@
+/* First Trick: shared look for the lessons and the play page.
+   A card-club room: claret walls, a blue-green baize table, brass accents, four-colour suits. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4efe9,#140d10);--panel:light-dark(#ffffff,#21161b);--ink:light-dark(#1d1418,#f1e9ec);--mute:light-dark(#6a5960,#b9a6ae);--line:light-dark(#e2d6d9,#3a2a31);
+ --claret:#74182f;--claret2:#5a1023;--baize:#17606a;--baize2:#0f4a52;--brass:#e0ae4b;
+ --acc:light-dark(#74182f,#f08aa3);--good:light-dark(#1f7a45,#7fd8a2);--goodbg:light-dark(#dff2e6,#15301f);--bad:light-dark(#b0281f,#ff9b90);--badbg:light-dark(#fbe4e1,#3b1c1a);--tipbg:light-dark(#fff4da,#2e2414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,46px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:10px}h3{font-size:20px;margin:20px 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--acc)}
+.head{background:var(--claret);color:#fbeff2;padding:18px max(4vw,14px) 0;background-image:radial-gradient(circle at 85% -20%,#9b2a47 0,transparent 55%)}
+.head .in,.wrap{max-width:1240px;margin:0 auto}
+.head p{color:#f0cbd5;margin:4px 0 14px}
+.head a{color:var(--brass);font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.13);color:#fbeff2;min-height:46px;padding:0 18px;font:700 16px "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.wrap{padding:22px max(4vw,14px) 48px}
+button{font:700 15px/1.15 "Atkinson Hyperlegible",sans-serif;min-height:44px;padding:6px 16px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button.pri{background:var(--claret);border-color:var(--claret);color:#fff}
+button.glow{box-shadow:0 0 0 3px var(--brass);border-color:var(--brass)}
+select{font:16px "Atkinson Hyperlegible",sans-serif;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 10px}
+label.sw{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer;font-weight:700;font-size:15px}
+label.sw input{width:20px;height:20px;accent-color:var(--claret)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.tip{background:var(--tipbg);border-radius:10px;padding:10px 14px;max-width:68ch}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.s0{--sc:#1b7a37}.s1{--sc:#1f5fbf}.s2{--sc:#c62828}.s3{--sc:#1b1b1b}
+.sym{color:var(--sc);font-weight:700}
+:root .sym.s3{color:light-dark(#1b1b1b,#e9e2e5)}
+/* cards */
+.card{--w:var(--cw,50px);width:var(--w);height:calc(var(--w)*1.42);border-radius:calc(var(--w)*.12);background:#fff;display:inline-grid;grid-template-rows:auto 1fr;padding:3px 4px;box-shadow:0 1px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.2);color:var(--sc);font-weight:700;line-height:1;flex:none;border:0;min-height:0;cursor:default;text-align:left;font-family:"Atkinson Hyperlegible",sans-serif;transition:transform .15s}
+.card b{font-size:calc(var(--w)*.36);letter-spacing:-.04em}.card i{font-style:normal;font-size:calc(var(--w)*.52);place-self:center}
+.card.can{cursor:pointer}.card.can:hover,.card.can:focus-visible{transform:translateY(-8px)}
+.card.dim{filter:brightness(.72) saturate(.6)}
+.card.hint{box-shadow:0 0 0 3px var(--brass),0 3px 8px rgba(0,0,0,.3);transform:translateY(-6px)}
+.card.sm{--w:38px}
+.fan{display:flex;justify-content:center;padding-top:10px;width:100%}
+.fan .card+.card{margin-left:var(--ov,-18px)}
+/* table */
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.felt{background:radial-gradient(ellipse at 50% 35%,#21808b,var(--baize) 55%,var(--baize2));border:10px solid #4a2b1e;border-radius:26px;padding:12px;color:#eef6f6;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:". n ." "w c e" "s s s";gap:8px;min-height:520px;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+.seat{display:grid;align-content:start;gap:4px;justify-items:center;text-align:center}
+.seat.n{grid-area:n}.seat.e{grid-area:e;align-self:center}.seat.w{grid-area:w;align-self:center}.seat.s{grid-area:s}
+.tag{display:inline-flex;gap:6px;align-items:center;background:rgba(0,0,0,.28);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
+.tag.turn{background:var(--brass);color:#2a1a0a}
+.tag .vul{background:#c8423a;color:#fff;border-radius:6px;padding:0 6px;font-size:12px}
+.tag .dl{background:#fff;color:#222;border-radius:6px;padding:0 6px;font-size:12px}
+.rows{font-size:17px;line-height:1.35;text-align:left;background:rgba(255,255,255,.93);color:#222;border-radius:10px;padding:6px 10px;min-width:110px}
+.rows div{white-space:nowrap}.rows .sym{display:inline-block;width:1.2em}
+.backs{font-size:14px;opacity:.85}
+.center{grid-area:c;display:grid;place-items:center;gap:6px;min-height:230px}
+.trick{position:relative;width:200px;height:200px}
+.trick .card{position:absolute;--w:52px}
+.trick .p0{left:74px;top:0}.trick .p1{right:0;top:64px}.trick .p2{left:74px;bottom:0}.trick .p3{left:0;top:64px}
+.trick .card.win{box-shadow:0 0 0 3px var(--brass),0 3px 8px rgba(0,0,0,.3)}
+.ctinfo{font-weight:700;text-align:center;background:rgba(0,0,0,.25);border-radius:12px;padding:6px 12px}
+.ctinfo big{font:400 22px "Young Serif",serif;display:block}
+.side{display:grid;gap:14px}
+.auction table{width:100%;border-collapse:collapse;text-align:center;font-size:16px}
+.auction th{font-size:13px;color:var(--mute);font-weight:700;padding:2px}
+.auction td{padding:2px}
+.auction td button{min-height:34px;width:100%;padding:2px 4px;border:1px solid transparent;background:transparent;font-size:16px}
+.auction td button[aria-pressed=true]{border-color:var(--acc);background:var(--goodbg)}
+.auction .you{background:light-dark(#f8ecef,#2c1a21)}
+.meaning{margin-top:8px;font-size:14px;min-height:2.6em}
+.bbox{display:grid;gap:8px}
+.lvls,.strs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.strs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.lvls button,.strs button{padding:4px;font-size:18px}
+.lvls button[aria-pressed=true]{background:var(--claret);color:#fff;border-color:var(--claret)}
+.calls{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px}
+.calls .pass{background:var(--good);border-color:var(--good);color:light-dark(#fff,#0f1d14)}
+.calls .x{background:#c8423a;border-color:#c8423a;color:#fff}
+.calls .xx{background:#2457a6;border-color:#2457a6;color:#fff}
+.coach{border-left:5px solid var(--brass)}
+.coach h3{margin:0 0 6px;font-size:18px}
+.fb{border-radius:10px;padding:8px 12px;margin-top:8px;font-size:15px}
+.fb.ok{background:var(--goodbg)}.fb.no{background:var(--badbg)}
+.log{max-height:220px;overflow:auto;font-size:14px;display:grid;gap:4px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.result{display:grid;gap:12px}
+.result .big{font:400 clamp(24px,3vw,32px) "Young Serif",serif}
+.parts{display:grid;gap:2px;font-size:15px;max-width:360px}.parts div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line)}
+.diagram{display:grid;grid-template-columns:repeat(3,minmax(0,auto));grid-template-areas:". n ." "w . e" ". s .";gap:10px;justify-content:start}
+.diagram>div{display:grid;gap:2px}.diagram .lab{font-weight:700;font-size:14px;color:var(--mute)}
+.diagram .rows{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.hist{width:100%;border-collapse:collapse;font-size:15px}.hist td,.hist th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+.score-big{font:400 28px "Young Serif",serif}
+.actbar{grid-column:1/-1}
+@media (max-width:980px){.game{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){
+ .felt{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"n n" "w e" "c c" "s s";border-width:6px;padding:8px;border-radius:18px;min-height:0}
+ .rows{font-size:15px;min-width:0;padding:4px 8px}
+ .trick{width:170px;height:176px}.trick .card{--w:44px}.trick .p0,.trick .p2{left:63px}.trick .p1,.trick .p3{top:56px}
+ .center{min-height:0}
+ .card.sm{--w:32px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

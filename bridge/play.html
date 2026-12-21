@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Trick: Play bridge</title>
+<meta name="claude:search" content="Play contract bridge in the browser: you sit South with a computer partner against two computer opponents. Bid with a bidding box, declare or defend, and see the score for every deal with duplicate scoring and vulnerability. Optional coach hints, show-all-cards, take back, replay a deal and a running score.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.ref{margin-top:22px}
+.ref summary{cursor:pointer;font:400 20px "Young Serif",serif;min-height:44px;display:flex;align-items:center}
+.refgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:10px}
+.refgrid ul{padding-left:20px;margin:6px 0}.refgrid li{margin-bottom:4px;font-size:15px}
+.refgrid h3{margin:0 0 4px;font-size:18px}
+</style>
+</head>
+<body>
+<header class="head"><div class="in">
+  <h1>First Trick: play bridge</h1>
+  <p>You sit South with North as your partner, against East and West. The computer plays the other three seats. New to bridge? <a class="learnlink" href="index.html">Start with the lessons</a>.</p>
+</div></header>
+<main class="wrap">
+  <div id="table"></div>
+  <details class="ref panel">
+    <summary>Bidding cheat sheet (the system your partner plays)</summary>
+    <div class="refgrid">
+      <div><h3>Opening</h3><ul>
+        <li>Under 12 points: pass</li><li>15–17 balanced: 1NT</li><li>5+ hearts or spades: 1 of the major</li><li>Otherwise the longer minor (1♦ with 4-4, 1♣ with 3-3)</li>
+        <li>20–21 balanced: 2NT</li><li>22+: 2♣ (strong, partner replies 2♦)</li><li>Weak two: six cards, 5–10 points. Seven cards: open at the three level</li></ul></div>
+      <div><h3>Answering 1♥ or 1♠</h3><ul>
+        <li>0–5: pass</li><li>3+ support: 6–10 raise to 2, 11–12 raise to 3, 13+ raise to 4</li><li>New suit: 1 level 6+ with four cards, 2 level 10+ (forcing)</li><li>1NT: 6–10, nothing else fits</li></ul></div>
+      <div><h3>Answering 1NT</h3><ul>
+        <li>0–7: pass, or 2♦/2♥/2♠ with five cards to play there</li><li>8–9: 2NT; 10–15: 3NT</li><li>2♣ Stayman: 8+ with a four-card major. Replies 2♦ none, 2♥, 2♠</li><li>3♥/3♠: five cards and 10+; 4♥/4♠: six cards</li></ul></div>
+      <div><h3>When they open</h3><ul>
+        <li>Overcall: 5+ cards, 8–16 at the one level, 11–16 at the two level</li><li>1NT overcall: 15–18 balanced with a stopper</li><li>Takeout double: 12+, short in their suit</li><li>After partner's takeout double, always bid your best suit</li></ul></div>
+      <div><h3>Game and slam</h3><ul>
+        <li>25 points together: 3NT, 4♥, 4♠ (5♣/5♦ needs about 28)</li><li>33 together: small slam</li><li>4NT asks for aces: 5♣ 0 or 4, 5♦ 1, 5♥ 2, 5♠ 3</li></ul></div>
+      <div><h3>Scoring</h3><ul>
+        <li>Per trick bid: ♣♦ 20, ♥♠ 30, NT 40 then 30</li><li>100+ is game: +300, or +500 vulnerable. Below: +50</li><li>Down: 50 a trick, 100 vulnerable (more doubled)</li></ul></div>
+    </div>
+  </details>
+</main>
+<script src="engine.js"></script>
+<script src="table.js"></script>
+<script>
+{
+const LESSONS_URL = 'index.html';
+document.querySelectorAll('.learnlink').forEach(a => a.href = LESSONS_URL);
+window.__ftp = FT.mount(document.getElementById('table'), { mode: 'play', key: 'ftp' });
+}
+</script>
+</body>
+</html>

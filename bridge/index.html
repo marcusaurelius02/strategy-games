@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Trick: Bridge lessons</title>
+<meta name="claude:search" content="Beginner lessons for contract bridge: tricks, trumps, counting points, the auction, opening bids, responses, game and slam, declarer play, defence, overcalls and scoring, each with a short quiz. Includes a practice table where a coach explains every bid and card, and drills on points, opening bids, responses, top tricks and scoring.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.learn{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.lnav{display:grid;gap:4px;position:sticky;top:12px}
+.lnav button{border:0;text-align:left;display:flex;gap:10px;align-items:center;background:transparent;border-radius:10px;font-weight:700}
+.lnav button[aria-current=true]{background:var(--panel);box-shadow:0 0 0 2px var(--acc)}
+.lnav .dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px}
+.lnav .done .dot{background:var(--good);border-color:var(--good);color:light-dark(#fff,#0f1d14)}
+.lesson{max-width:820px}
+.lesson ul{padding-left:22px;max-width:68ch}.lesson li{margin-bottom:6px}
+.show{background:radial-gradient(ellipse at 50% 35%,#21808b,var(--baize) 60%,var(--baize2));border:8px solid #4a2b1e;border-radius:18px;padding:14px;color:#eef6f6;margin:14px 0;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
+.show .lab{font-size:14px;font-weight:700;text-align:center;display:block;margin-top:4px}
+.show .rows{font-size:16px}
+.quiz{margin-top:22px}
+.qq{margin:14px 0 8px;font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button[data-r=ok]{background:var(--goodbg);border-color:var(--good)}
+.opts button[data-r=no]{background:var(--badbg);border-color:var(--bad)}
+.why{margin-top:8px}
+.nextrow{margin-top:22px;display:flex;gap:8px;flex-wrap:wrap}
+.compass{display:grid;grid-template-columns:repeat(3,74px);grid-template-rows:repeat(3,54px);gap:4px;place-items:center;font-weight:700}
+.compass .t{width:120px;height:110px;grid-column:1/-1;grid-row:1/-1}
+.compass span{background:rgba(255,255,255,.92);color:#222;border-radius:8px;padding:4px 10px}
+.compass .me{background:var(--brass)}
+.drill{max-width:860px}
+.dtopics{gap:6px;margin-bottom:14px}
+.dtopics button{min-height:38px;padding:4px 12px;font-size:14px}
+.dtopics button[aria-pressed=true]{background:var(--claret);border-color:var(--claret);color:#fff}
+.dscore{display:flex;flex-wrap:wrap;gap:6px 22px;margin:4px 0 12px;font-size:15px}.dscore b{font:400 20px "Young Serif",serif}
+.dq{font-weight:700;font-size:17px;margin:6px 0 10px}
+.keynum{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.keynum div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.keynum b{font:400 26px "Young Serif",serif;display:block;color:var(--acc)}
+@media (max-width:820px){.learn{grid-template-columns:minmax(0,1fr)}.lnav{position:static;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+</style>
+</head>
+<body>
+<header class="head"><div class="in">
+  <h1>First Trick: bridge lessons</h1>
+  <p>Learn contract bridge from zero: twelve short lessons, a practice table with a coach, and drills. When you are ready, <a class="playlink" href="play.html">play real deals</a>.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="learn" aria-selected="true">Learn</button>
+    <button role="tab" data-tab="practise" aria-selected="false">Practise with a coach</button>
+    <button role="tab" data-tab="drills" aria-selected="false">Drills</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <section id="v-learn"><div class="learn"><nav class="lnav" aria-label="Lessons"></nav><article class="lesson"></article></div></section>
+  <section id="v-practise" hidden>
+    <p>A full deal against the computer. You sit South and North is your partner. <b>The coach suggests every call and card</b> (the glowing button), and tells you afterwards if it would have done something different. Practice deals give your side the better cards, so you get to play many contracts yourself. When your side wins the auction, you play both your hand and North's.</p>
+    <div id="ptable"></div>
+  </section>
+  <section id="v-drills" hidden><div class="drill">
+    <p>Quick questions with an instant answer. New ones are made up every time.</p>
+    <div class="row dtopics"></div>
+    <div class="dscore"></div>
+    <div class="panel dbox"></div>
+  </div></section>
+</main>
+<script src="engine.js"></script>
+<script src="table.js"></script>
+<script>
+{
+const B = BR, sym = FT.sym, bid = FT.bidHTML, card = FT.cardHTML, rows = FT.rowsHTML, LS = FT.LS, esc = FT.esc;
+const PLAY_URL = 'play.html';
+document.querySelectorAll('.playlink').forEach(a => a.href = PLAY_URL);
+const C = (r, s) => s * 13 + '23456789TJQKA'.indexOf(r);
+const H = str => { // "AK5.QJ2.T98.7643" = spades.hearts.diamonds.clubs
+  const parts = str.split('.'), out = [];
+  parts.forEach((p, i) => { const s = 3 - i; for (const ch of p) if (ch !== '-') out.push(C(ch, s)); });
+  return out;
+};
+const tiles = cs => `<div class="row" style="gap:6px">${cs.map(c => FT.tile(c, 'sm', 'tabindex="-1"')).join('')}</div>`;
+const trick = (lst, note) => `<div class="show">${lst.map(([who, c]) => `<div>${FT.tile(c, '', 'tabindex="-1"')}<span class="lab">${who}</span></div>`).join('')}${note ? `<div style="flex-basis:100%;text-align:center">${note}</div>` : ''}</div>`;
+const hand = (h, lab) => `<div class="show"><div>${rows(h)}<span class="lab">${lab || 'Your hand'} · ${B.hcp(h)} points</span></div></div>`;
+
+const L = [
+{ t: 'Four players, two teams', b: `
+<p>Bridge is a card game for four players in two teams. The players are named after the points of a compass. <b>North and South are partners</b> against East and West. In these games you are South, and the computer plays the other three seats, including your partner North.</p>
+<div class="show"><div class="compass"><span style="grid-area:1/2">North</span><span style="grid-area:2/1">West</span><span style="grid-area:2/3">East</span><span class="me" style="grid-area:3/2">You</span></div></div>
+<p>All 52 cards are dealt, so <b>everyone gets 13</b>. Each deal then has two parts:</p>
+<ul><li><b>The auction</b> (also called the bidding). The two teams compete to name how many tricks they will win, and which suit will be trumps. The highest bid becomes the <b>contract</b>.</li>
+<li><b>The play</b>. Thirteen tricks are played. The team that won the auction tries to win at least as many tricks as it promised. The other team tries to stop it.</li></ul>
+<p>That is the whole game: make your promise, or stop theirs. Everything else is technique for doing that well.</p>`,
+q: [{ q: 'How many cards does each player get?', o: ['10', '13', '26'], a: 1, w: 'All 52 cards are dealt to four players: 13 each.' },
+{ q: 'You sit South. Who is your partner?', o: ['East', 'West', 'North'], a: 2, w: 'Partners sit opposite each other: North with South, East with West.' },
+{ q: 'What comes first in every deal?', o: ['The auction', 'The play'], a: 0, w: 'First the auction decides the contract, then the cards are played.' }] },
+
+{ t: 'Winning a trick', b: `
+<p>A <b>trick</b> is one card from each player, four cards in all. One player <b>leads</b> (plays the first card). Then everyone else plays one card in turn, going clockwise.</p>
+<ul><li><b>You must follow suit.</b> If a spade is led, you must play a spade if you have one. Only when you have none may you play any other card.</li>
+<li>The <b>highest card of the suit that was led</b> wins the trick. Aces are high, then K, Q, J, 10 down to 2.</li>
+<li>A card of a different suit cannot win (unless it is a trump, in the next lesson), however high it is.</li>
+<li>Whoever wins the trick leads to the next one.</li></ul>
+${trick([['West leads', C('5', 3)], ['North', C('9', 3)], ['East', C('Q', 3)], ['You', C('K', 3)]], 'Spades were led. Your K♠ is the highest spade, so you win this trick for your team.')}
+<p>Tricks count for the team, not the player. If North wins a trick, it counts for you too. In bridge, the cards themselves have no point value during play; only the number of tricks matters.</p>`,
+q: [{ q: `West leads 8${sym(2)}. North plays J${sym(2)}, East plays A${sym(1)} (no hearts left), you play 3${sym(2)}. There are no trumps. Who wins?`, o: ['North, with the J♥', 'East, with the A♦', 'West, with the 8♥'], a: 0, w: 'Hearts were led. The A♦ is not a heart, so it cannot win. The highest heart is North\'s jack.' },
+{ q: `A spade is led. You hold ${rows(H('K4.A92.QJ5.8763'))} Which cards may you play?`, o: ['Any card', 'Only the K♠ or 4♠', 'Only the A♥'], a: 1, w: 'You have spades, so you must follow suit with a spade.' },
+{ q: 'Who leads to the next trick?', o: ['The same player who led before', 'The player who won the trick', 'Always the player on the left'], a: 1, w: 'The winner of a trick leads to the next one.' }] },
+
+{ t: 'Trumps', b: `
+<p>The auction can make one suit <b>trumps</b>. A trump beats every card of the other three suits.</p>
+<ul><li>You may only play a trump on a trick of another suit when you <b>cannot follow suit</b>. Winning that way is called <b>ruffing</b>.</li>
+<li>If two players ruff the same trick, the higher trump wins.</li>
+<li>If the contract is in <b>no trumps</b> (NT), there is no trump suit: the highest card of the suit led always wins.</li></ul>
+${trick([['West leads', C('A', 1)], ['North', C('4', 1)], ['East', C('7', 1)], ['You', C('2', 2)]], 'Hearts are trumps. You have no diamonds, so you ruff with the 2♥. The smallest trump beats the A♦.')}
+<p>This is why the choice of trump suit matters so much. The team with the most cards in a suit usually wants it as trumps: their small trumps can win tricks against the other team's aces.</p>`,
+q: [{ q: `Spades are trumps. West leads K${sym(2)}, North plays 5${sym(3)} (no hearts), East plays A${sym(2)}, you play 2${sym(2)}. Who wins?`, o: ['East, with the A♥', 'North, with the 5♠'], a: 1, w: 'North had no hearts and ruffed with a trump. Any trump beats any heart.' },
+{ q: 'Hearts are trumps and a club is led. You have clubs and hearts. Can you ruff with a heart?', o: ['Yes, trumps can always be played', 'No, you must follow suit with a club'], a: 1, w: 'Following suit comes first. You can only ruff when you have no cards in the suit led.' },
+{ q: 'In a no-trump contract, what wins a trick?', o: ['The highest card played', 'The highest card of the suit led'], a: 1, w: 'With no trumps, a card of another suit never wins. Only the suit led counts.' }] },
+
+{ t: 'Counting your points', b: `
+<p>Before you bid you need to know how strong your hand is. Bridge players count <b>high-card points</b> (HCP):</p>
+<div class="keynum"><div><b>4</b>Ace</div><div><b>3</b>King</div><div><b>2</b>Queen</div><div><b>1</b>Jack</div></div>
+<p>There are 40 points in the pack, so an average hand has 10. A few numbers matter more than any others:</p>
+<div class="keynum"><div><b>12+</b>open the bidding</div><div><b>25</b>between you and partner: a game contract</div><div><b>33</b>together: a slam (12 tricks)</div></div>
+${hand(H('AQ75.K82.J4.Q963'))}
+<p>This hand has A (4) + Q (2) in spades, K (3) in hearts, J (1) in diamonds and Q (2) in clubs: <b>12 points</b>, just enough to open.</p>
+<p><b>Shape matters too.</b> A hand is <b>balanced</b> when it has no void (no cards in a suit), no singleton (one card) and at most one doubleton (two cards). The balanced shapes are 4-3-3-3, 4-4-3-2 and 5-3-3-2. Balanced hands like to play in no trumps.</p>
+<p>When you have found a fit with partner (eight or more trumps between you), shortness becomes useful, because you can ruff. The partner supporting the trump suit adds <b>3 for a void, 2 for a singleton, 1 for a doubleton</b>.</p>`,
+q: [{ q: `How many high-card points? ${rows(H('KJ4.A1093.Q72.85'))}`, o: ['9', '10', '11'], a: 1, w: 'K (3) + J (1) + A (4) + Q (2) = 10.' },
+{ q: 'Which shape is balanced?', o: ['5-4-3-1', '4-3-3-3', '6-3-2-2'], a: 1, w: '4-3-3-3 has no singleton and no void, and no doubleton at all. 5-4-3-1 has a singleton; 6-3-2-2 has two doubletons.' },
+{ q: 'About how many points do you and partner need together for a game?', o: ['20', '25', '33'], a: 1, w: '25 combined points usually gives a good chance of a game contract. 33 is the number for slam.' }] },
+
+{ t: 'The auction', b: `
+<p>A bid has two parts: a <b>level</b> from 1 to 7 and a <b>denomination</b>: one of the four suits or no trumps. The level tells you how many tricks you promise: <b>add six</b>. The first six tricks are a given (called the "book").</p>
+<div class="keynum"><div><b>1${sym(2)}</b>7 tricks, hearts trumps</div><div><b>3NT</b>9 tricks, no trumps</div><div><b>4${sym(3)}</b>10 tricks, spades trumps</div></div>
+<p>The denominations rank from low to high: ${sym(0)} clubs, ${sym(1)} diamonds, ${sym(2)} hearts, ${sym(3)} spades, then NT. Every bid must be <b>higher</b> than the one before: a higher level, or the same level in a higher denomination. After 1${sym(3)}, you could bid 1NT or 2${sym(0)}, but not 1${sym(2)}.</p>
+<ul><li>Spades and hearts are the <b>major suits</b>. Clubs and diamonds are the <b>minor suits</b>. Majors score more, so players prefer them.</li>
+<li>Instead of bidding you can <b>pass</b>, <b>double</b> an opponent's bid (you think it will fail, and the score is bigger) or <b>redouble</b> their double.</li>
+<li>The auction ends when <b>three passes</b> follow a bid. That last bid is the contract.</li>
+<li>The <b>declarer</b> is the player in the winning team who first named the contract's suit. Their partner becomes the <b>dummy</b>.</li>
+<li>The player on the declarer's left makes the <b>opening lead</b>. Then the dummy lays all their cards face up, and the declarer plays both hands.</li></ul>
+<p>Each bid is also a message to partner. When you bid 1${sym(2)} you are saying "I have 12 or more points and at least five hearts". Partnerships agree what bids mean, so the auction is really a conversation.</p>`,
+q: [{ q: `How many tricks does a contract of 2${sym(2)} need?`, o: ['2', '6', '8'], a: 2, w: '2 + 6 = 8 tricks.' },
+{ q: `After an opponent bids 1${sym(3)}, which bid is legal?`, o: [`1${sym(2)}`, '1NT', `1${sym(1)}`], a: 1, w: 'NT ranks above spades, so 1NT is higher than 1♠. Hearts and diamonds at the one level are lower.' },
+{ q: 'South is declarer. Who makes the opening lead?', o: ['West', 'North', 'East'], a: 0, w: 'The player on declarer\'s left leads. West sits to South\'s left.' }] },
+
+{ t: 'Opening the bidding', b: `
+<p>The first bid in an auction is the <b>opening bid</b>. This course uses a simple, common style of bidding (close to "Standard American"). Go through these questions in order:</p>
+<ul><li><b>Under 12 points?</b> Pass. (Exception: the weak openings below.)</li>
+<li><b>15–17 points and balanced?</b> Open <b>1NT</b>. It describes your whole hand in one bid.</li>
+<li><b>Five or more hearts or spades?</b> Open <b>1 of that major</b>. With five of each, open 1${sym(3)}.</li>
+<li><b>Otherwise</b> open your longer minor: <b>1${sym(1)}</b> with four of each minor, <b>1${sym(0)}</b> with three of each.</li>
+<li><b>20–21 balanced:</b> open <b>2NT</b>. <b>22 or more:</b> open <b>2${sym(0)}</b>, the one strong opening. It says nothing about clubs, and partner must answer.</li></ul>
+<p><b>Weak openings.</b> With only 5–10 points but a long suit, you can still open to make life hard for the opponents. Six cards in diamonds, hearts or spades: open at the two level (a "weak two"). Seven cards: open at the three level (a "pre-empt").</p>
+${hand(H('AQ.KJ1075.K82.Q63'))}
+<p>15 points and five hearts. The shape is 5-3-3-2, which counts as balanced, so in this style the hand opens <b>1NT</b> rather than 1${sym(2)}: 1NT tells partner more in one bid.</p>`,
+q: [{ q: `What do you open? ${rows(H('KQ963.A4.K82.J73'))}`, o: ['1NT', `1${sym(3)}`, 'Pass'], a: 1, w: '13 points and five spades: open 1♠. (It is balanced, but 13 is too few for 1NT.)' },
+{ q: `What do you open? ${rows(H('A97.KQ3.QJ4.K1082'))}`, o: [`1${sym(0)}`, '1NT', `1${sym(2)}`], a: 1, w: '15 points and a balanced 3-3-3-4 shape: 1NT.' },
+{ q: `What do you open? ${rows(H('84.KQJ1093.75.Q62'))}`, o: ['Pass', `2${sym(2)}`, `1${sym(2)}`], a: 1, w: 'Only 8 points, but six good hearts: a weak 2♥.' }] },
+
+{ t: 'Answering partner', b: `
+<p>When partner opens, you <b>respond</b>. With <b>0–5 points</b> you pass. With <b>6 or more</b> you answer, because game is still possible.</p>
+<h3>Partner opens 1${sym(2)} or 1${sym(3)}</h3>
+<ul><li><b>Three or more cards in their suit</b> means you have a fit (5 + 3 = 8). Raise: <b>6–10</b> points to the two level, <b>11–12</b> to the three level (an invitation), <b>13+</b> straight to game at the four level.</li>
+<li>No fit: bid a <b>new suit</b>. At the one level you need 6+ points and four cards; at the two level you need 10+. A new suit is <b>forcing</b>: partner must bid again.</li>
+<li>Nothing else fits: <b>1NT</b> with 6–10 points.</li></ul>
+<h3>Partner opens 1${sym(0)} or 1${sym(1)}</h3>
+<p>Look for a major fit first: bid a four-card heart or spade suit at the one level. Otherwise raise their minor, or bid no trumps: 1NT with 6–10, 2NT with 11–12, 3NT with 13–15.</p>
+<h3>Partner opens 1NT (15–17)</h3>
+<ul><li>0–7: pass. Game needs 25, and 17 + 7 is only 24. With a five-card suit, bid 2${sym(1)}, 2${sym(2)} or 2${sym(3)} to play there; partner passes.</li>
+<li>8–9: 2NT (an invitation). 10–15: 3NT.</li>
+<li><b>Stayman.</b> With 8+ points and a four-card major, bid <b>2${sym(0)}</b>. It asks: "do you have four hearts or spades?" Partner answers 2${sym(1)} (no), 2${sym(2)} or 2${sym(3)}.</li></ul>
+<p>After partner's <b>2${sym(0)}</b> opening, always answer <b>2${sym(1)}</b>: a "waiting" bid that asks partner to describe their big hand.</p>`,
+q: [{ q: `Partner opens 1${sym(2)}. You hold ${rows(H('Q73.K94.8652.J43'))}`, o: ['Pass', `2${sym(2)}`, `4${sym(2)}`], a: 1, w: '6 points and three hearts: raise to 2♥.' },
+{ q: `Partner opens 1${sym(1)}. You hold ${rows(H('KJ85.73.Q94.A1062'))}`, o: [`1${sym(3)}`, '1NT', `2${sym(1)}`], a: 0, w: 'Show the four-card major first: 1♠.' },
+{ q: 'Partner opens 1NT. You have 11 points and no four-card major. What do you bid?', o: ['2NT', '3NT', 'Pass'], a: 1, w: '15–17 plus 11 is 26–28: enough for game. Bid 3NT.' }] },
+
+{ t: 'Where to stop: game and slam', b: `
+<p>Contracts that earn a big bonus are called <b>games</b>. You need about <b>25 points</b> between the two hands to make one:</p>
+<div class="keynum"><div><b>3NT</b>9 tricks</div><div><b>4${sym(2)} 4${sym(3)}</b>10 tricks</div><div><b>5${sym(0)} 5${sym(1)}</b>11 tricks, needs about 28</div></div>
+<p>Anything below game is a <b>part score</b>: it scores a little. A <b>small slam</b> (six level, 12 tricks) needs about 33 points; a <b>grand slam</b> (all 13) about 37.</p>
+<h3>Choosing the denomination</h3>
+<ul><li>An <b>eight-card major fit</b>: play in the major.</li>
+<li>No major fit: usually <b>no trumps</b>.</li>
+<li>A minor-suit fit: <b>3NT</b> is usually better than 5${sym(0)} or 5${sym(1)}, since it needs two fewer tricks.</li></ul>
+<h3>Who decides</h3>
+<p>Once one partner has described their hand within a narrow range (like a 1NT opening, 15–17), the other partner adds up the total and places the contract. If partner opens 1NT and you have 10, you know the total is 25–27: bid 3NT.</p>
+<p><b>Blackwood.</b> When a slam looks possible and you have a fit, bid <b>4NT</b> to ask how many aces partner has. Partner replies 5${sym(0)} (0 or 4), 5${sym(1)} (1), 5${sym(2)} (2) or 5${sym(3)} (3). If two aces are missing, stop at the five level.</p>`,
+q: [{ q: 'You and partner have 26 points and a 4-4 heart fit. Where should you play?', o: [`2${sym(2)}`, `4${sym(2)}`, `6${sym(2)}`], a: 1, w: '26 points is game strength and you have a major fit: 4♥.' },
+{ q: 'You have a diamond fit and 26 points, with every suit covered. What is usually best?', o: [`5${sym(1)}`, '3NT', `3${sym(1)}`], a: 1, w: '3NT needs 9 tricks; 5♦ needs 11. With 26 points, 3NT is the better game.' },
+{ q: `You asked with 4NT (Blackwood). Partner replies 5${sym(1)}. How many aces does partner have?`, o: ['0', '1', '2'], a: 1, w: '5♣ = 0 or 4, 5♦ = 1, 5♥ = 2, 5♠ = 3.' }] },
+
+{ t: 'Playing as declarer', b: `
+<p>When the dummy goes down, stop and <b>make a plan</b> before you play to the first trick.</p>
+<ul><li><b>Count your sure winners</b> (top tricks): cards that will win without giving up the lead. A-K-Q in one suit is three sure tricks.</li>
+<li>Compare with the number you need. If you are short, look for extra tricks:</li></ul>
+<ul><li><b>Set up a long suit.</b> K-Q-J-10 is no sure trick, but after you drive out the ace, the other three all win.</li>
+<li><b>Ruff in dummy.</b> In a trump contract, if dummy has no cards in a suit, you can trump your losers there.</li>
+<li><b>Finesse.</b> With A-Q in dummy and small cards in your hand, lead low toward dummy. If the left-hand opponent plays low, play the queen. It wins whenever the king sits on your left, about half the time.</li></ul>
+<div class="show"><div>${rows(H('AQ2.-.-.-'))}<span class="lab">Dummy (North)</span></div><div>${rows(H('743.-.-.-'))}<span class="lab">You (South)</span></div><div style="max-width:280px">Lead the 3♠ toward dummy. If West plays low, put in the Q♠. If West has the K♠, your queen wins.</div></div>
+<ul><li><b>Draw trumps</b> early in a trump contract, so the opponents cannot ruff your winners. (Ruff your losers in dummy first if you need dummy's trumps for that.)</li>
+<li>When cashing a suit, <b>play the high cards from the shorter hand first</b>, so the suit does not get stuck.</li></ul>`,
+q: [{ q: `In no trumps you hold A-K-Q-J of spades between the two hands. How many sure spade tricks?`, o: ['3', '4'], a: 1, w: 'All four are the top cards, so all four win (as long as one hand has four spades).' },
+{ q: 'What does "drawing trumps" mean?', o: ['Leading trumps until the opponents have none', 'Picking trumps as the suit'], a: 0, w: 'You lead trumps to take theirs away, so they cannot ruff your winners later.' },
+{ q: 'Dummy has A-Q, you have two small. The king is missing. Which way do you lead?', o: ['From dummy toward your hand', 'From your hand toward dummy'], a: 1, w: 'Lead toward the A-Q, so the opponent on your left has to play before dummy does.' }] },
+
+{ t: 'Defending', b: `
+<p>Most of the time the other side wins the auction, so defending is half the game. Your target is the tricks they cannot afford to lose: against 4${sym(3)} (10 tricks) you need 4.</p>
+<h3>The opening lead</h3>
+<ul><li>If partner bid a suit, <b>lead partner's suit</b>.</li>
+<li>Lead the <b>top of a sequence</b> of honours: K from K-Q-J, Q from Q-J-10.</li>
+<li>Against <b>no trumps</b>, lead your longest suit, the fourth card from the top. You are trying to set up its small cards.</li>
+<li>Against a <b>trump contract</b>, never lead away from an ace (lead the ace, or another suit). A singleton can work well: you may ruff later.</li></ul>
+<h3>During the play</h3>
+<ul><li><b>Second hand low.</b> When an opponent leads, usually play low and let partner, who plays last, take care of the trick.</li>
+<li><b>Third hand high.</b> When partner leads and you are third, play high to win the trick or to force out declarer's high card. Of touching cards like K-Q, play the lower one.</li>
+<li><b>Cover an honour with an honour.</b> If declarer leads the queen and you hold the king, playing it often promotes a card for your side.</li>
+<li>Return partner's suit: they led it because they want it.</li></ul>`,
+q: [{ q: `Against 3NT, partner never bid. Which card do you lead from ${rows(H('K9752.Q4.J83.106'))}`, o: ['K♠', '5♠', '10♣'], a: 1, w: 'Against no trumps, lead the fourth card from the top of your longest suit: K-9-7-5, so the 5♠.' },
+{ q: `Partner leads 3${sym(2)}. Dummy plays the 4. You hold K-Q-6 of hearts. Which card?`, o: ['K♥', 'Q♥', '6♥'], a: 1, w: 'Third hand high, but the lower of touching honours: the queen does the same job as the king.' },
+{ q: 'They are in 4♥. How many tricks does your side need to beat it?', o: ['3', '4', '5'], a: 1, w: '4♥ needs 10 tricks. If you take 4, they only have 9.' }] },
+
+{ t: 'When they open: overcalls and doubles', b: `
+<p>If an opponent opens, your side can still compete.</p>
+<ul><li><b>Overcall</b> in a suit of five or more cards. At the one level you need about 8–16 points. At the two level, a good suit and 11–16.</li>
+<li><b>1NT overcall:</b> 15–18 balanced, with a stopper in their suit. A stopper is a sure trick in it: the A, K-x, Q-x-x or J-x-x-x.</li>
+<li><b>Takeout double:</b> 12+ points, short in their suit (two cards or fewer) and three or more in each of the others. It does not mean "I think they will fail". It asks partner to choose a suit.</li>
+<li>When partner makes a takeout double, <b>you must bid</b>, even with no points. Bid your longest suit, preferring a major. Jump a level with 9–11 points.</li></ul>
+<p>Later in an auction, a double of a high contract the opponents chose is a <b>penalty double</b>: you think they will go down, and you want a bigger reward.</p>`,
+q: [{ q: `East opens 1${sym(1)}. You hold ${rows(H('AQ1083.K72.64.J95'))}`, o: ['Pass', `1${sym(3)}`, 'Double'], a: 1, w: 'Five good spades and 10 points: overcall 1♠.' },
+{ q: `East opens 1${sym(2)}. You hold ${rows(H('KJ84.5.AQ73.K1062'))}`, o: ['Double', '1NT', `2${sym(1)}`], a: 0, w: '13 points, a singleton heart and support for every other suit: a takeout double.' },
+{ q: 'Partner doubles their 1♣ for takeout and the next player passes. You have 3 points. What now?', o: ['Pass, I am too weak', 'Bid my longest suit'], a: 1, w: 'A takeout double forces you to bid. Passing would leave them in 1♣ doubled, which they often make.' }] },
+
+{ t: 'Scoring', b: `
+<p>You only score for the tricks you bid. Each trick above six earns:</p>
+<div class="keynum"><div><b>20</b>${sym(0)} or ${sym(1)}</div><div><b>30</b>${sym(2)} or ${sym(3)}</div><div><b>40 then 30</b>no trumps: 40 for the first, 30 for the rest</div></div>
+<ul><li>If the tricks you bid are worth <b>100 or more</b>, you made a game and get a bonus: <b>300</b>, or <b>500</b> if you are vulnerable. Otherwise it is a part score with a bonus of 50.</li>
+<li>Slams add more: 500 (or 750) for six, 1000 (or 1500) for seven.</li>
+<li>Extra tricks (overtricks) earn their trick value.</li>
+<li>Going down costs <b>50 per trick</b>, or <b>100</b> when vulnerable. Doubled, it costs much more.</li></ul>
+<p><b>Vulnerable</b> is a label that changes from deal to deal. When you are vulnerable, bonuses and penalties are bigger. The table shows a red "vul" tag on the side that is.</p>
+<p>Examples, not vulnerable: 4${sym(2)} made is 4 × 30 = 120 + 300 = <b>420</b>. 3NT made is 40 + 30 + 30 = 100 + 300 = <b>400</b>. 2${sym(3)} made is 60 + 50 = <b>110</b>.</p>`,
+q: [{ q: 'You make 3NT, not vulnerable. What do you score?', o: ['100', '400', '600'], a: 1, w: '100 for the tricks, which is game, so +300: 400.' },
+{ q: `You make 3${sym(0)} (nine tricks with clubs as trumps). Is that a game?`, o: ['Yes', 'No'], a: 1, w: '3 × 20 = 60, under 100. You would need 5♣ for game in a minor.' },
+{ q: 'You go two down in 4♠, vulnerable, not doubled. What happens?', o: ['They score 100', 'They score 200', 'You score 0'], a: 1, w: '100 per trick when vulnerable: 200 to the opponents.' }] }
+];
+
+/* ---------- learn view ---------- */
+let cur = LS.get('ft-lesson', 0), done = LS.get('ft-done', []);
+const nav = document.querySelector('.lnav'), art = document.querySelector('.lesson');
+function drawNav() {
+  nav.innerHTML = L.map((l, i) => `<button data-l="${i}" aria-current="${i === cur}" class="${done.includes(i) ? 'done' : ''}"><span class="dot">${done.includes(i) ? '✓' : i + 1}</span>${esc(l.t)}</button>`).join('') + `<p class="small mute" style="margin:8px 4px">${done.length} of ${L.length} done</p>`;
+}
+function drawLesson() {
+  const l = L[cur];
+  art.innerHTML = `<p class="mute small">Lesson ${cur + 1} of ${L.length}</p><h2>${esc(l.t)}</h2>${l.b}
+  <div class="quiz panel"><h3 style="margin-top:0">Check yourself</h3>${l.q.map((x, i) => `<div class="qq">${i + 1}. ${x.q}</div><div class="opts" data-q="${i}">${x.o.map((o, j) => `<button data-o="${j}">${o}</button>`).join('')}</div><div class="why small" data-w="${i}"></div>`).join('')}<p class="qres small mute" style="margin-top:12px">Get 2 of 3 right to mark the lesson done.</p></div>
+  <div class="nextrow">${cur > 0 ? '<button data-go="-1">Previous lesson</button>' : ''}${cur < L.length - 1 ? '<button class="pri" data-go="1">Next lesson</button>' : '<button class="pri" data-tabgo="practise">Try a practice deal</button>'}</div>`;
+  drawNav();
+}
+const answers = {};
+art.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go) { cur = Math.max(0, Math.min(L.length - 1, cur + +b.dataset.go)); LS.set('ft-lesson', cur); drawLesson(); window.scrollTo({ top: 0 }); return; }
+  if (b.dataset.tabgo) { tab(b.dataset.tabgo); return; }
+  const box = b.closest('.opts'); if (!box || b.dataset.o == null) return;
+  const qi = +box.dataset.q, x = L[cur].q[qi], ok = +b.dataset.o === x.a;
+  box.querySelectorAll('button').forEach((bb, j) => { bb.disabled = true; if (j === x.a) bb.dataset.r = 'ok'; else if (bb === b) bb.dataset.r = 'no'; });
+  art.querySelector(`[data-w="${qi}"]`).innerHTML = `<span class="${ok ? 'good' : 'bad'}"><b>${ok ? 'Right.' : 'Not quite.'}</b></span> ${x.w}`;
+  const a = answers[cur] = answers[cur] || {}; a[qi] = ok;
+  const n = Object.keys(a).length, r = Object.values(a).filter(Boolean).length;
+  if (n === L[cur].q.length) {
+    const pass = r >= 2;
+    if (pass && !done.includes(cur)) { done.push(cur); LS.set('ft-done', done); }
+    art.querySelector('.qres').innerHTML = pass ? `<b class="good">${r} of 3. Lesson done.</b>` : `<b class="bad">${r} of 3.</b> Read it once more and try again. <button data-retry="1" class="small">Try again</button>`;
+    drawNav();
+  }
+});
+art.addEventListener('click', e => { if (e.target.closest('[data-retry]')) { delete answers[cur]; drawLesson(); } });
+nav.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cur = +b.dataset.l; LS.set('ft-lesson', cur); drawLesson(); if (innerWidth < 820) art.scrollIntoView(); });
+drawLesson();
+
+/* ---------- tabs ---------- */
+let table = null;
+function tab(t) {
+  document.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  ['learn', 'practise', 'drills'].forEach(v => document.getElementById('v-' + v).hidden = v !== t);
+  if (t === 'practise' && !table) table = FT.mount(document.getElementById('ptable'), { mode: 'practise', key: 'ftl' });
+  if (t === 'drills' && !dq) newQ();
+  if (t !== 'learn' && location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  if (t === 'learn' && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  LS.set('ft-tab', t);
+}
+document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+/* ---------- drills ---------- */
+const TOP = [
+  { k: 'points', n: 'Count the points' }, { k: 'open', n: 'Opening bid' }, { k: 'resp', n: 'Answer partner' },
+  { k: 'game', n: 'Game or not' }, { k: 'tricks', n: 'Count top tricks' }, { k: 'last', n: 'Last to play' }, { k: 'score', n: 'Score it' }];
+let dt = LS.get('ft-dtopic', 'points'), dq = null;
+const DS = LS.get('ft-dstats', {});
+const dtop = document.querySelector('.dtopics'), dbox = document.querySelector('.dbox'), dsc = document.querySelector('.dscore');
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const uniq = a => [...new Set(a)];
+function choicesFrom(right, pool, n) { return shuffle(uniq([right].concat(shuffle(pool.filter(x => x !== right)).slice(0, n - 1)))); }
+function mkPoints() {
+  const h = B.deal()[0], p = B.hcp(h);
+  return { q: `How many high-card points? ${rows(h)}`, o: choicesFrom(String(p), [p - 2, p - 1, p + 1, p + 2].filter(x => x >= 0).map(String), 4), a: String(p), w: `${h.filter(c => B.rankOf(c) >= 9).map(c => card(c)).join(' ')}: A 4, K 3, Q 2, J 1 makes ${p}.` };
+}
+function mkOpen() {
+  let h; for (let i = 0; i < 50; i++) { h = B.deal()[0]; const p = B.hcp(h); if (p >= 11 || (p >= 5 && Math.max(...B.lens(h)) >= 6) || Math.random() < .15) break; }
+  const ch = B.chooseCall(h, 0, []);
+  const pool = ['P', '1C', '1D', '1H', '1S', '1N', '2C', '2N', '2H', '2S'];
+  return { q: `You are first to speak. What do you open? ${rows(h)}<span class="small mute">${B.hcp(h)} points</span>`, o: choicesFrom(ch.b, pool, 4), a: ch.b, w: ch.w, fmt: bid };
+}
+function mkResp() {
+  for (let i = 0; i < 400; i++) {
+    const hs = B.deal(), op = B.chooseCall(hs[0], 0, []);
+    if (!/^1|^1N|^2C/.test(op.b) || op.b === 'P') continue;
+    const auc = [{ seat: 0, b: op.b, s: op.s }, { seat: 1, b: 'P', s: {} }];
+    const ch = B.chooseCall(hs[2], 2, auc);
+    if (ch.b === 'P' && Math.random() < .6) continue;
+    const pool = uniq(['P', ch.b].concat(B.legalCalls(auc, 2).filter(b => B.isCall(b) && B.bLvl(b) <= 4 && b !== ch.b).sort(() => Math.random() - .5).slice(0, 5)));
+    return { q: `Partner (North) opens <b>${bid(op.b)}</b> (${esc(B.describe(op.s))}). East passes. What do you bid? ${rows(hs[2])}<span class="small mute">${B.hcp(hs[2])} points</span>`, o: choicesFrom(ch.b, pool, 4), a: ch.b, w: ch.w, fmt: bid };
+  }
+}
+function mkGame() {
+  const fitM = Math.random() < .5, p = 18 + (Math.random() * 16 | 0), st = fitM ? (Math.random() < .5 ? 2 : 3) : 4;
+  let right = p >= 33 ? (fitM ? '6' + B.SL[st] : '6N') : p >= 25 ? (fitM ? '4' + B.SL[st] : '3N') : (fitM ? '2' + B.SL[st] : '1N');
+  const o = fitM ? ['2' + B.SL[st], '4' + B.SL[st], '6' + B.SL[st]] : ['1N', '3N', '6N'];
+  return { q: `You and partner have <b>${p} points</b> together and ${fitM ? 'an eight-card fit in ' + sym(st) : 'no fit in any suit, all suits covered'}. Which contract?`, o, a: right, w: p >= 33 ? '33+ points together: a slam.' : p >= 25 ? '25+ points together: bid game.' : 'Under 25: stay low with a part score.', fmt: bid };
+}
+function mkTricks() {
+  const hs = B.deal(); const n = [0, 1, 2, 3].reduce((t, s) => t + B.topTricks(hs[0], hs[2], s), 0);
+  const per = [3, 2, 0, 1].map(s => `${sym(s)} ${B.topTricks(hs[0], hs[2], s)}`).join(', ');
+  return { q: `You are declarer in no trumps. How many <b>sure tricks</b> (top winners) do you have? <div class="row" style="gap:14px;margin-top:6px"><div>${rows(hs[0])}<span class="small mute">Dummy</span></div><div>${rows(hs[2])}<span class="small mute">You</span></div></div>`, o: choicesFrom(String(n), [n - 2, n - 1, n + 1, n + 2].filter(x => x >= 0).map(String), 4), a: String(n), w: `Count the unbroken top cards in each suit across both hands, capped by the longer holding: ${per}.` };
+}
+function mkLast() {
+  for (let i = 0; i < 200; i++) {
+    const tr = Math.random() < .5 ? -1 : Math.random() * 4 | 0;
+    const deck = shuffle([...Array(52).keys()]);
+    const led = deck[0], ls = B.suitOf(led);
+    const rest = deck.slice(1), same = rest.filter(c => B.suitOf(c) === ls), diff = rest.filter(c => B.suitOf(c) !== ls);
+    const others = [Math.random() < .8 ? same.shift() : diff.shift(), Math.random() < .8 ? same.shift() : diff.shift()];
+    const pool = shuffle(same.concat(diff).filter(c => !others.includes(c)));
+    const mine = pool.slice(0, 6);
+    const trick = [{ seat: 3, c: led }, { seat: 0, c: others[0] }, { seat: 1, c: others[1] }];
+    const st = { hands: [[], [], mine, []], trick, played: trick.map(t => t.c), trump: tr, decl: 1, dummy: 3, voids: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], tricks: [], turn: 2, ct: { lvl: 3, st: tr < 0 ? 4 : tr } };
+    const legal = B.legalCards(st, 2); if (legal.length < 3) continue;
+    const ch = B.chooseCard(st, 2);
+    const w = B.curWinner(trick, tr);
+    return { q: `${tr < 0 ? 'No trumps.' : 'Trumps: ' + sym(tr) + '.'} You play last. West led ${card(led)}, North (partner) played ${card(others[0])}, East played ${card(others[1])}. ${w.seat === 0 ? 'Partner is winning so far.' : (w.seat === 1 ? 'East' : 'West') + ' is winning so far.'} Which card is best? ${tiles(B.sortHand(mine))}`, o: FT.DISP.flatMap(su => legal.filter(c => B.suitOf(c) === su).sort((a, b) => b - a)).map(String), a: String(ch.c), w: ch.w, fmt: c => card(+c), ok: x => {
+      x = +x; const takes = c => B.curWinner(trick.concat([{ seat: 2, c }]), tr).seat === 2;
+      if (x === ch.c) return true;
+      if (takes(ch.c)) return takes(x) && B.suitOf(x) === B.suitOf(ch.c) && B.rankOf(x) <= B.rankOf(ch.c);
+      return !takes(x) && (B.rankOf(x) < 8 || x === legal.reduce((m, c) => B.rankOf(c) < B.rankOf(m) ? c : m)) && (B.suitOf(x) !== tr || B.suitOf(ch.c) === tr);
+    } };
+  }
+}
+function mkScore() {
+  const lv = 1 + (Math.random() * 5 | 0), st = Math.random() * 5 | 0, vul = Math.random() < .4, need = lv + 6;
+  const tk = Math.max(0, Math.min(13, need + [-2, -1, 0, 0, 0, 1][Math.random() * 6 | 0]));
+  const sc = B.score({ lvl: lv, st, dbl: 0 }, tk, vul).pts;
+  const pool = [sc + 50, sc - 50, sc + 300 * Math.sign(sc || 1), -sc, sc + 20, sc + 200].filter(x => x !== sc).map(String);
+  return { q: `You bid <b>${lv}${st === 4 ? 'NT' : sym(st)}</b>, ${vul ? 'vulnerable' : 'not vulnerable'}, and take <b>${tk} tricks</b>. What is your score?`, o: choicesFrom(String(sc), pool, 4), a: String(sc), w: B.score({ lvl: lv, st, dbl: 0 }, tk, vul).parts.map(p => `${p[0]} ${p[1]}`).join(', ') + '.', fmt: x => (+x > 0 ? '+' : '') + x };
+}
+const MAKERS = { points: mkPoints, open: mkOpen, resp: mkResp, game: mkGame, tricks: mkTricks, last: mkLast, score: mkScore };
+function drawTop() {
+  dtop.innerHTML = TOP.map(t => `<button data-t="${t.k}" aria-pressed="${t.k === dt}">${t.n}</button>`).join('');
+  const s = DS[dt] || { n: 0, ok: 0, streak: 0, best: 0 };
+  dsc.innerHTML = `<span>Right: <b>${s.ok}</b> of ${s.n}</span><span>Streak: <b>${s.streak}</b></span><span>Best streak: <b>${s.best}</b></span>`;
+}
+function newQ() {
+  dq = MAKERS[dt]();
+  const f = dq.fmt || (x => x);
+  dbox.innerHTML = `<div class="dq">${dq.q}</div><div class="opts">${dq.o.map(o => `<button data-v="${esc(o)}">${f(o)}</button>`).join('')}</div><div class="why" style="margin-top:12px"></div>`;
+  drawTop();
+}
+dtop.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; dt = b.dataset.t; LS.set('ft-dtopic', dt); newQ(); });
+dbox.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.next) { newQ(); return; }
+  if (b.dataset.v == null || b.disabled) return;
+  const ok = dq.ok ? dq.ok(b.dataset.v) : b.dataset.v === dq.a;
+  dbox.querySelectorAll('.opts button').forEach(x => { x.disabled = true; if (x.dataset.v === dq.a) x.dataset.r = 'ok'; else if (x === b) x.dataset.r = 'no'; });
+  const s = DS[dt] = DS[dt] || { n: 0, ok: 0, streak: 0, best: 0 };
+  s.n++; if (ok) { s.ok++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
+  LS.set('ft-dstats', DS);
+  const f = dq.fmt || (x => x);
+  dbox.querySelector('.why').innerHTML = `<p><b class="${ok ? 'good' : 'bad'}">${ok ? (b.dataset.v === dq.a ? 'Right.' : 'Right. The coach picked ' + f(dq.a) + ', which does the same job.') : 'The answer is ' + f(dq.a) + '.'}</b> ${dq.w}</p><button class="pri" data-next="1">Next question</button>`;
+  drawTop();
+});
+const startTab = (location.hash || '').slice(1);
+tab(['practise', 'drills'].includes(startTab) ? startTab : 'learn');
+window.__ft = { L, MAKERS, get table() { return table; }, tab };
+}
+</script>
+</body>
+</html>
