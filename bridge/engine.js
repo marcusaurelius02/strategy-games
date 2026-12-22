@@ -558,7 +558,7 @@ function trumpsOut(st, seat) { // trumps the opponents may still hold (declarer'
   if (st.trump < 0) return 0;
   const ours = ourSide(st, seat).filter(c => suitOf(c) === st.trump).length;
   const played = st.played.filter(c => suitOf(c) === st.trump).length;
-  return 13 - ours - played;
+  return (st.perSuit || 13) - ours - played; // perSuit: shorter packs in the teaching rounds
 }
 function partnerOf(s) { return (s + 2) % 4; }
 
@@ -786,7 +786,7 @@ function topTricks(h1, h2, s) {
   return Math.min(n, Math.max(a.length, b.length));
 }
 
-G.BR = { SYM, SL, RK, SEATS, SEATN, suitOf, rankOf, rankName, cardName, side, rng, deal, sortHand, hcp, lens, isBal, feat, stopper,
+G.BR = { rules, SYM, SL, RK, SEATS, SEATN, suitOf, rankOf, rankName, cardName, side, rng, deal, sortHand, hcp, lens, isBal, feat, stopper,
   bidName, isCall, bSt, bLvl, bRank, legalCalls, auctionOver, contractOf, contractName, lastBid, know, describe, chooseCall, meaning, ctx,
   newPlay, legalCards, playCard, chooseCard, curWinner, isMaster, boardInfo, score, topTricks, shortPts };
 })(typeof window !== 'undefined' ? window : globalThis);

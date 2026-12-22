@@ -22,9 +22,11 @@ A simplified Standard American: open with 12+ points, 1NT = 15–17 balanced, fi
 
 ## Lessons (`index.html`)
 
+The page opens on **Play and learn**: five short guided rounds (`guide.js`, `guide.css`) that start with a five-card game and add one idea each: winning tricks, trumps, playing two hands, promising tricks, bidding. The coach explains a rule or word only when it comes up. The chapters below are optional reading:
+
 1. Four players, two teams · 2. Winning a trick · 3. Trumps · 4. Counting your points · 5. The auction · 6. Opening the bidding · 7. Answering partner · 8. Where to stop: game and slam · 9. Playing as declarer · 10. Defending · 11. Overcalls and doubles · 12. Scoring
 
-- **Practise with a coach:** the coach's suggestion glows, feedback after every call and card, and practice deals give your side the better cards so you declare often.
+- **Full game with a coach:** the coach's suggestion glows, feedback after every call and card, and practice deals give your side the better cards so you declare often.
 - **Drills:** count the points, opening bid, answer partner, game or not, count top tricks, last to play, score it. Tracks accuracy and streaks per topic.
 
 ## Play (`play.html`)

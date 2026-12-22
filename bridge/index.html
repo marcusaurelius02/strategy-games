@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>First Trick: Bridge lessons</title>
-<meta name="claude:search" content="Beginner lessons for contract bridge: tricks, trumps, counting points, the auction, opening bids, responses, game and slam, declarer play, defence, overcalls and scoring, each with a short quiz. Includes a practice table where a coach explains every bid and card, and drills on points, opening bids, responses, top tricks and scoring.">
+<meta name="claude:search" content="Learn contract bridge by playing it. Five short guided rounds start with a five-card game and add one idea at a time: tricks, trumps, dummy, promising tricks, then bidding, while a coach on the table explains each rule and term when it comes up. Also a full coached game, quick drills and twelve chapters to read.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="guide.css">
 <style>
 .learn{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
 .lnav{display:grid;gap:4px;position:sticky;top:12px}
@@ -45,17 +46,19 @@
 <body>
 <header class="head"><div class="in">
   <h1>First Trick: bridge lessons</h1>
-  <p>Learn contract bridge from zero: twelve short lessons, a practice table with a coach, and drills. When you are ready, <a class="playlink" href="play.html">play real deals</a>.</p>
+  <p>Just start playing. The coach explains things as they happen.</p>
   <div class="tabs" role="tablist">
-    <button role="tab" data-tab="learn" aria-selected="true">Learn</button>
-    <button role="tab" data-tab="practise" aria-selected="false">Practise with a coach</button>
+    <button role="tab" data-tab="start" aria-selected="true">Play and learn</button>
+    <button role="tab" data-tab="practise" aria-selected="false">Full game with a coach</button>
     <button role="tab" data-tab="drills" aria-selected="false">Drills</button>
+    <button role="tab" data-tab="learn" aria-selected="false">Chapters to read</button>
   </div>
 </div></header>
 <main class="wrap">
-  <section id="v-learn"><div class="learn"><nav class="lnav" aria-label="Lessons"></nav><article class="lesson"></article></div></section>
+  <section id="v-start"><div id="guide"></div></section>
+  <section id="v-learn" hidden><div class="learn"><nav class="lnav" aria-label="Lessons"></nav><article class="lesson"></article></div></section>
   <section id="v-practise" hidden>
-    <p>A full deal against the computer. You sit South and North is your partner. <b>The coach suggests every call and card</b> (the glowing button), and tells you afterwards if it would have done something different. Practice deals give your side the better cards, so you get to play many contracts yourself. When your side wins the auction, you play both your hand and North's.</p>
+    <p>A full deal against the computer. You sit South and North is your partner. <b>The coach suggests every call and card</b> (the glowing button), and tells you afterwards if it would have done something different. Practice deals give your side the better cards, so you get to play many contracts yourself. When your side wins the auction, you play both your hand and North's. For scores and even deals, <a class="playlink" href="play.html">open the play page</a>.</p>
     <div id="ptable"></div>
   </section>
   <section id="v-drills" hidden><div class="drill">
@@ -67,6 +70,7 @@
 </main>
 <script src="engine.js"></script>
 <script src="table.js"></script>
+<script src="guide.js"></script>
 <script>
 {
 const B = BR, sym = FT.sym, bid = FT.bidHTML, card = FT.cardHTML, rows = FT.rowsHTML, LS = FT.LS, esc = FT.esc;
@@ -284,11 +288,11 @@ drawLesson();
 let table = null;
 function tab(t) {
   document.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-  ['learn', 'practise', 'drills'].forEach(v => document.getElementById('v-' + v).hidden = v !== t);
+  ['start', 'learn', 'practise', 'drills'].forEach(v => document.getElementById('v-' + v).hidden = v !== t);
   if (t === 'practise' && !table) table = FT.mount(document.getElementById('ptable'), { mode: 'practise', key: 'ftl' });
   if (t === 'drills' && !dq) newQ();
-  if (t !== 'learn' && location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
-  if (t === 'learn' && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (t !== 'start' && location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  if (t === 'start' && location.hash) history.replaceState(null, '', location.pathname + location.search);
   LS.set('ft-tab', t);
 }
 document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
@@ -391,8 +395,9 @@ dbox.addEventListener('click', e => {
   drawTop();
 });
 const startTab = (location.hash || '').slice(1);
-tab(['practise', 'drills'].includes(startTab) ? startTab : 'learn');
-window.__ft = { L, MAKERS, get table() { return table; }, tab };
+tab(['practise', 'drills', 'learn'].includes(startTab) ? startTab : 'start');
+const guide = FT.guide(document.getElementById('guide'), { full: () => { tab('practise'); scrollTo({ top: 0 }); } });
+window.__ft = { guide, L, MAKERS, get table() { return table; }, tab };
 }
 </script>
 </body>
