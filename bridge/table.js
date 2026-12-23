@@ -12,6 +12,15 @@ const bidHTML = b => b === 'P' ? 'Pass' : b === 'X' ? '<span class="bad">X</span
 const cardHTML = c => `${B.rankName(B.rankOf(c))}${sym(B.suitOf(c))}`;
 FT.sym = sym; FT.bidHTML = bidHTML; FT.cardHTML = cardHTML; FT.esc = esc; FT.LS = LS; FT.DISP = DISP;
 function tile(c, cls, attrs) { const s = B.suitOf(c); return `<button class="card s${s} ${cls || ''}" data-c="${c}" ${attrs || ''} aria-label="${esc(B.rankName(B.rankOf(c)) + ' of ' + ['clubs', 'diamonds', 'hearts', 'spades'][s])}"><b>${B.rankName(B.rankOf(c))}</b><i>${B.SYM[s]}</i></button>`; }
+const SUITN = ['clubs', 'diamonds', 'hearts', 'spades'];
+// who won a trick and why, in plain words
+function trickWhy(t, trump) {
+  const wc = t.cards.find(p => p.seat === t.winner).c, led = B.suitOf(t.cards[0].c), ws = B.suitOf(wc);
+  if (ws !== trump || led === trump) return `${cardHTML(wc)} was the highest ${ws === trump ? 'trump' : SUITN[led].slice(0, -1)}`;
+  const n = t.cards.filter(p => B.suitOf(p.c) === trump).length;
+  return n > 1 ? `${cardHTML(wc)} was the highest trump` : `${cardHTML(wc)} is a trump, so it beats every ${SUITN[led].slice(0, -1)}`;
+}
+FT.trickWhy = trickWhy;
 function rowsHTML(h) { return `<div class="rows">${DISP.map(s => `<div>${sym(s)} ${h.filter(c => B.suitOf(c) === s).sort((a, b) => b - a).map(c => B.rankName(B.rankOf(c))).join(' ') || '–'}</div>`).join('')}</div>`; }
 FT.rowsHTML = rowsHTML; FT.tile = tile;
 function sorted(h) { return DISP.flatMap(s => h.filter(c => B.suitOf(c) === s).sort((a, b) => b - a)); }
@@ -35,6 +44,7 @@ FT.mount = function (root, opt) {
   <div class="game">
     <div>
       <div class="felt">
+        <div class="trumpb" hidden></div>
         <div class="seat n" data-seat="0"></div><div class="seat w" data-seat="3"></div>
         <div class="center"></div>
         <div class="seat e" data-seat="1"></div><div class="seat s" data-seat="2"></div>
@@ -132,7 +142,7 @@ FT.mount = function (root, opt) {
     const st = G.st, first = !st.played.length;
     const w = B.playCard(st, s, c);
     if (first) log(`${NAMES[s]} leads ${cardHTML(c)}${practise && why ? ' <span class="mute">(' + esc(why) + ')</span>' : ''}. The dummy (${NAMES[st.dummy]}) goes face up.`);
-    if (w >= 0) { G.last = st.tricks[st.tricks.length - 1]; log(`Trick ${st.tricks.length}: ${G.last.cards.map(p => NAMES[p.seat][0] + ' ' + cardHTML(p.c)).join(', ')}. <b>${NAMES[w]}</b> wins.`); }
+    if (w >= 0) { G.last = st.tricks[st.tricks.length - 1]; log(`Trick ${st.tricks.length}: ${G.last.cards.map(p => NAMES[p.seat][0] + ' ' + cardHTML(p.c)).join(', ')}. <b>${NAMES[w]}</b> wins: ${trickWhy(G.last, st.trump)}.`); }
     else G.last = null;
   }
   function userCard(c) {
@@ -189,9 +199,14 @@ FT.mount = function (root, opt) {
       let hint = -1; if (mine && P.coach) { const ch = B.chooseCard(st, s); hint = ch.c; }
       const cards = sorted(hand);
       const sz = s === 2 ? '' : 'sm';
-      return (s === 0 ? tag : '') + `<div class="fan" data-n="${cards.length}">${cards.map(c => tile(c, (sz + (mine ? (legal.includes(c) ? ' can' : ' dim') : '') + (c === hint ? ' hint' : '')).trim(), mine && legal.includes(c) ? '' : 'tabindex="-1"')).join('')}</div>` + (s === 2 ? tag : '');
+      return (s === 0 ? tag : '') + `<div class="fan" data-n="${cards.length}">${cards.map(c => tile(c, (sz + (mine ? (legal.includes(c) ? ' can' : ' dim') : '') + (c === hint ? ' hint' : '') + isTr(c)).trim(), mine && legal.includes(c) ? '' : 'tabindex="-1"')).join('')}</div>` + (s === 2 ? tag : '');
     }
     return tag + rowsHTML(hand);
+  }
+  const isTr = c => G.st && G.st.trump === B.suitOf(c) ? ' tr' : '';
+  function trumpHTML() {
+    const t = G.st.trump;
+    return t < 0 ? '<b>No trumps</b><small>Highest card of the suit led wins</small>' : `<b>Trumps: <span class="chip">${sym(t)}</span> ${SUITN[t]}</b><small>Gold-edged cards. They beat every other suit.</small>`;
   }
   function centerHTML() {
     let h = '';
@@ -202,7 +217,8 @@ FT.mount = function (root, opt) {
     if (!G.st) return `<div class="ctinfo"><big>Passed out</big>No one opened. Deal again.</div>`;
     const show = G.st.trick.length ? G.st.trick : (G.last ? G.last.cards : []);
     const win = !G.st.trick.length && G.last ? G.last.winner : -1;
-    h += `<div class="trick">${show.map(p => tile(p.c, 'p' + p.seat + (p.seat === win ? ' win' : ''), 'tabindex="-1"')).join('')}</div>`;
+    h += `<div class="trick">${show.map(p => tile(p.c, 'p' + p.seat + (p.seat === win ? ' win' : '') + isTr(p.c), 'tabindex="-1"')).join('')}</div>`;
+    if (win >= 0) h += `<div class="twhy"><b>${win === 2 ? 'You win' : NAMES[win] + ' wins'}.</b> ${trickWhy(G.last, G.st.trump)}.</div>`;
     const ct = G.ct, need = ct.lvl + 6, ds = B.side(ct.decl);
     h += `<div class="ctinfo"><big>${ct.lvl}${ct.st === 4 ? 'NT' : B.SYM[ct.st]}${ct.dbl ? (ct.dbl === 1 ? ' X' : ' XX') : ''} by ${NAMES[ct.decl]}</big>${ds === 0 ? 'You' : 'They'} need ${need} · tricks: you ${G.st.won[0]}, them ${G.st.won[1]}</div>`;
     return h;
@@ -232,6 +248,7 @@ FT.mount = function (root, opt) {
     if (!G) return;
     felt.querySelectorAll('.seat').forEach(el => { el.innerHTML = seatHTML(+el.dataset.seat); });
     q('.center').innerHTML = centerHTML();
+    const tb = q('.trumpb'); tb.hidden = !G.st; if (G.st) tb.innerHTML = trumpHTML();
     fitFans();
     q('.atab').innerHTML = auctionHTML();
     if (pickedCall >= 0 && G.auc[pickedCall]) { const a = G.auc[pickedCall]; q('.meaning').innerHTML = `<b>${a.seat === 2 ? 'You' : NAMES[a.seat]}: ${bidHTML(a.b)}</b>. ${esc(a.m || 'no special meaning')}`; }

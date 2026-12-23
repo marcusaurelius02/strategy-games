@@ -100,14 +100,14 @@ FT.guide = function (root, opt) {
     if (!st) return;
     const legal = waitCard ? B.legalCards(st, waitCard.seat) : [];
     const fan = (s, cls) => { const h = DISP.flatMap(x => st.hands[s].filter(c => su(c) === x).sort((a, b) => b - a)), on = waitCard && waitCard.seat === s;
-      return `<div class="fan" data-n="${h.length}">${h.map(c => tile(c, cls + (on ? ' can' : '') + (on && V.hint === c ? ' hint' : '') + (on && V.dim && !legal.includes(c) ? ' dim' : ''), on ? '' : 'tabindex="-1"')).join('')}</div>`; };
+      return `<div class="fan" data-n="${h.length}">${h.map(c => tile(c, cls + (on ? ' can' : '') + (on && V.hint === c ? ' hint' : '') + (on && V.dim && !legal.includes(c) ? ' dim' : '') + (su(c) === st.trump ? ' tr' : ''), on ? '' : 'tabindex="-1"')).join('')}</div>`; };
     const tag = (s, t) => `<span class="tag ${st.turn === s && !V.over && !V.quiet ? 'turn' : ''}">${t}</span>`;
     const backs = s => `<div class="gbacks">${st.hands[s].map(() => '<i></i>').join('')}</div>`;
     q('.seatn').innerHTML = tag(0, V.showN ? 'North, your partner: you play these too' : 'North, your partner') + (V.showN ? fan(0, 'sm') : backs(0));
     q('.seatw').innerHTML = tag(3, 'West') + backs(3); q('.seate').innerHTML = tag(1, 'East') + backs(1);
     q('.seats').innerHTML = fan(2, '') + tag(2, 'You');
     const show = st.trick.length ? st.trick : V.last ? V.last.cards : [], win = !st.trick.length && V.last ? V.last.winner : -1;
-    q('.trick').innerHTML = show.map(p => tile(p.c, 'p' + p.seat + (p.seat === win ? ' win' : ''), 'tabindex="-1"')).join('');
+    q('.trick').innerHTML = show.map(p => tile(p.c, 'p' + p.seat + (p.seat === win ? ' win' : '') + (su(p.c) === st.trump ? ' tr' : ''), 'tabindex="-1"')).join('');
     q('.ggoal').innerHTML = V.goal || ''; q('.gcount').textContent = V.quiet ? '' : `Tricks: you ${st.won[0]}, them ${st.won[1]}`;
     root.querySelector('.gfelt').classList.toggle('talk', !!V.quiet);
     fit();

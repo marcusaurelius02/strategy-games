@@ -46,9 +46,15 @@ label.sw input{width:20px;height:20px;accent-color:var(--claret)}
 .card.sm{--w:38px}
 .fan{display:flex;justify-content:center;padding-top:10px;width:100%}
 .fan .card+.card{margin-left:var(--ov,-18px)}
+/* trump cards carry a gold edge */
+.card.tr{box-shadow:inset 0 -6px 0 var(--brass),0 1px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.2)}
+.card.tr.hint,.card.tr.win,.trick .card.tr.win{box-shadow:inset 0 -6px 0 var(--brass),0 0 0 3px var(--brass),0 3px 8px rgba(0,0,0,.3)}
+.trumpb{grid-area:t;align-self:start;justify-self:start;background:#fff;color:#1d1418;border:3px solid var(--brass);border-radius:12px;padding:6px 12px;line-height:1.25}
+.trumpb b{display:block;font-size:18px}.trumpb small{font-size:13px}.trumpb .chip .sym{font-size:24px;color:var(--sc);line-height:1}
+.twhy{background:#fff;color:#1d1418;border-radius:10px;padding:5px 12px;font-size:15px;text-align:center}.twhy .sym{color:var(--sc)}
 /* table */
 .game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
-.felt{background:radial-gradient(ellipse at 50% 35%,#21808b,var(--baize) 55%,var(--baize2));border:10px solid #4a2b1e;border-radius:26px;padding:12px;color:#eef6f6;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:". n ." "w c e" "s s s";gap:8px;min-height:520px;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+.felt{background:radial-gradient(ellipse at 50% 35%,#21808b,var(--baize) 55%,var(--baize2));border:10px solid #4a2b1e;border-radius:26px;padding:12px;color:#eef6f6;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"t n ." "w c e" "s s s";gap:8px;min-height:520px;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
 .seat{display:grid;align-content:start;gap:4px;justify-items:center;text-align:center}
 .seat.n{grid-area:n}.seat.e{grid-area:e;align-self:center}.seat.w{grid-area:w;align-self:center}.seat.s{grid-area:s}
 .tag{display:inline-flex;gap:6px;align-items:center;background:rgba(0,0,0,.28);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
@@ -99,10 +105,11 @@ label.sw input{width:20px;height:20px;accent-color:var(--claret)}
 .actbar{grid-column:1/-1}
 @media (max-width:980px){.game{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:620px){
- .felt{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"n n" "w e" "c c" "s s";border-width:6px;padding:8px;border-radius:18px;min-height:0}
+ .felt{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"t t" "n n" "w e" "c c" "s s";border-width:6px;padding:8px;border-radius:18px;min-height:0}
  .rows{font-size:15px;min-width:0;padding:4px 8px}
  .trick{width:170px;height:176px}.trick .card{--w:44px}.trick .p0,.trick .p2{left:63px}.trick .p1,.trick .p3{top:56px}
  .center{min-height:0}
  .card.sm{--w:32px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:620px){.trumpb{justify-self:center;text-align:center;padding:4px 12px}}
