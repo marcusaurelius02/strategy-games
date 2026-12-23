@@ -73,6 +73,14 @@ function simulate(hands, trump, need, perSuit) { // tricks our side takes if eve
 }
 function search(make, tries) { let last; for (let i = 0; i < tries; i++) { const r = make(); if (r && r.ok) return r; if (r) last = r; } return last; }
 
+// how a score is made up, in plain words
+function sums(ct, won) {
+  const sc = B.score(ct, won, false), each = ct.st < 2 ? 20 : 30, extra = won - ct.lvl - 6, n = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+  if (!sc.made) return `Breaking the promise gives them <b>${-sc.pts}</b>: ${n(sc.down, 'trick')} short × 50.`;
+  const val = k => Object.fromEntries(sc.parts)[k], trickPts = val('Tricks bid');
+  return `<b>${sc.pts}</b> = ${trickPts} for the ${n(ct.lvl, 'promised trick')} above six (${ct.st === 4 ? '40 for the first, then 30 each' : each + ' each'}) + ${val('Game bonus') ? '300 large bonus, because that reached 100' : '50 small bonus'}${extra ? ` + ${val('Overtricks')} for ${n(extra, 'extra trick')}` : ''}.`;
+}
+
 FT.guide = function (root, opt) {
   let round = Math.min(4, Math.max(0, LS.get('ftg-round', 0) | 0)), run = 0, st = null, V = {}, waitCard = null, speed = 1;
   let words = LS.get('ftg-words', []).filter(w => WORDS[w]), done = LS.get('ftg-done', []);
@@ -243,8 +251,8 @@ FT.guide = function (root, opt) {
       st = table(d.h, tr, { need: big, open: 1, first: 3 }); V = { goal: `Your promise: ${big - 6}${sym(tr)} = ${big} tricks`, quiet: true, showN: true }; draw();
       await ok(id, [word('six', `Why is ${big} tricks called "${big - 6}"? Bridge takes the first six for granted and counts from there. Call it`, `${big - 6} means 6 + ${big - 6} = ${big} tricks.`), word('contract', 'Your promise is now the')], 'Play it');
       await play(id, [0, 2]);
-      const sc = B.score(st.ct, st.won[0], false).pts, alt = B.score({ lvl: big === 8 ? 4 : 2, st: tr, dbl: 0, decl: 2 }, st.won[0], false).pts;
-      await finish(id, result([sc > 0 ? `That scores <b>${sc}</b> for you.` : `Breaking the promise gives them <b>${-sc}</b>.`, `With ${big === 8 ? 'the bold' : 'the safe'} promise the same tricks would have been ${alt > 0 ? alt + ' for you' : -alt + ' for them'}.`, big === 10 && sc > 0 ? word('game', 'A promise that big is called a') : '']));
+      const sc = B.score(st.ct, st.won[0], false).pts, alt = { lvl: big === 8 ? 4 : 2, st: tr, dbl: 0, decl: 2 };
+      await finish(id, result(['Your score: ' + sums(st.ct, st.won[0]), `With ${big === 8 ? 'the bold' : 'the safe'} promise: ` + sums(alt, st.won[0]), big === 10 && sc > 0 ? word('game', 'A promise that big is called a') : '']));
     },
     async id => { // the auction, uncontested
       const d = search(() => {
@@ -293,8 +301,7 @@ FT.guide = function (root, opt) {
       st = table(d.h, tr, { need, open: 1, first: 3 }); st.auc = auc; V = { goal: `Your promise: ${FT.bidHTML(ct.bid)} = ${need} tricks`, quiet: true }; draw();
       await ok(id, [`East and West stayed quiet, so your team's last bid stands: <b>${FT.bidHTML(ct.bid)}</b>, which is 6 + ${ct.lvl} = ${need} tricks, ${tr < 0 ? 'with no boss suit' : 'with ' + S(tr) + ' as trumps'}.`, tr < 0 ? 'You named no trumps first, so you play both hands.' : `You named ${SUIT[tr]} first, so you play both hands.`], 'Play it');
       dummyDown(id); await play(id, [0, 2]);
-      const sc = B.score(ct, st.won[0], false).pts;
-      await finish(id, result([sc > 0 ? `That scores <b>${sc}</b>.` : `That gives them <b>${-sc}</b>.`, 'You have now played every part of bridge. The one thing left: in a full game, East and West bid too.']));
+      await finish(id, result(['Your score: ' + sums(ct, st.won[0]), 'You have now played every part of bridge. The one thing left: in a full game, East and West bid too.']));
     }];
   async function start(r) {
     const id = ++run; round = r; LS.set('ftg-round', r); waitCard = null;
@@ -309,6 +316,6 @@ FT.guide = function (root, opt) {
     else if (b.dataset.c != null && b.classList.contains('can')) tapped(+b.dataset.c, b);
   });
   start(round);
-  return { start, set speed(v) { speed = v; }, get st() { return st; }, get V() { return V; }, get wait() { return waitCard; }, best: () => best(st, waitCard.seat) };
+  return { sums, start, set speed(v) { speed = v; }, get st() { return st; }, get V() { return V; }, get wait() { return waitCard; }, best: () => best(st, waitCard.seat) };
 };
 })();
